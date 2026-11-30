@@ -20,7 +20,7 @@ When npm blocks dependency install scripts, run `npm install-scripts approve
 document-ocr` followed by `npm rebuild document-ocr` to enable local Python setup.
 HTTP and Lambda client modes do not require that setup.
 
-Development uses Node.js 26.12.1. Local OCR requires Python 3.14. If [`uv`](https://docs.astral.sh/uv/) is
+Development uses Node.js 26.13.1. Local OCR requires Python 3.14. If [`uv`](https://docs.astral.sh/uv/) is
 available, the postinstall script can create the local environment
 automatically.
 
