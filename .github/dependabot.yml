@@ -70,3 +70,7 @@ updates:
       dependencies:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # opencv-python 5.1 drops issueDate on rasterised PDFs (public-http gate, idnet-sd generated.photos_0139935); stay on 5.0.x until that is fixed.
+      - dependency-name: "opencv-python"
+        versions: [">=5.1"]

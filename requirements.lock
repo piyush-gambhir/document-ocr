@@ -51,7 +51,7 @@ omegaconf==2.4.0
     # via rapidocr
 onnxruntime==1.32.0
     # via india-document-ocr (pyproject.toml)
-opencv-python==5.1.0.95
+opencv-python==5.0.0.93
     # via
     #   india-document-ocr (pyproject.toml)
     #   rapidocr
