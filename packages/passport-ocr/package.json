@@ -53,13 +53,13 @@
     "typecheck:compat": "node node_modules/typescript/bin/tsc --noEmit"
   },
   "optionalDependencies": {
-    "@aws-sdk/client-lambda": "^3.1156.0"
+    "@aws-sdk/client-lambda": "^3.1181.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
-    "vitest": "^5.0.5",
+    "vitest": "^5.1.2",
     "@typescript/native": "npm:typescript@^7.0.2"
   },
   "overrides": {
