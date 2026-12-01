@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
 
 from .ocr_engine import TextRegion
 from .validator import find_visual_value_near, find_visual_value_right
@@ -113,11 +112,11 @@ _ADDRESS_STOP_PHRASES = (
 class NprLetterFields:
     """Fields conservatively recoverable from an NPR name/address letter."""
 
-    reference_number: Optional[str] = None
-    name: Optional[str] = None
-    address: Optional[str] = None
-    pincode: Optional[str] = None
-    issue_date: Optional[str] = None
+    reference_number: str | None = None
+    name: str | None = None
+    address: str | None = None
+    pincode: str | None = None
+    issue_date: str | None = None
 
 
 def _normalise_latin(text: str) -> str:
@@ -190,7 +189,7 @@ def _find_label_region(
     regions: list[TextRegion],
     english_labels: tuple[str, ...],
     hindi_labels: tuple[str, ...] = (),
-) -> Optional[TextRegion]:
+) -> TextRegion | None:
     best: tuple[int, float, TextRegion] | None = None
     for region in regions:
         score = _label_match_score(region.text, english_labels, hindi_labels)
@@ -214,7 +213,7 @@ def _inline_value(
     text: str,
     english_labels: tuple[str, ...],
     hindi_labels: tuple[str, ...] = (),
-) -> Optional[str]:
+) -> str | None:
     """Read ``Label: value`` without assuming a particular letter layout."""
     pieces = re.split(r"[:：]", text, maxsplit=1)
     if len(pieces) != 2:
@@ -237,7 +236,7 @@ def _is_field_label(text: str) -> bool:
     ) > 0
 
 
-def _clean_scalar(text: Optional[str]) -> Optional[str]:
+def _clean_scalar(text: str | None) -> str | None:
     if text is None:
         return None
     cleaned = re.sub(r"\s+", " ", text).strip(" \t:;,–—-")
@@ -250,7 +249,7 @@ def _labelled_value(
     regions: list[TextRegion],
     english_labels: tuple[str, ...],
     hindi_labels: tuple[str, ...] = (),
-) -> Optional[str]:
+) -> str | None:
     label = _find_label_region(regions, english_labels, hindi_labels)
     if label is None:
         return None
@@ -265,7 +264,7 @@ def _labelled_value(
     return _clean_scalar(value.text if value is not None else None)
 
 
-def _extract_reference_number(regions: list[TextRegion]) -> Optional[str]:
+def _extract_reference_number(regions: list[TextRegion]) -> str | None:
     value = _labelled_value(
         regions,
         _REFERENCE_LABELS,
@@ -276,7 +275,7 @@ def _extract_reference_number(regions: list[TextRegion]) -> Optional[str]:
     return value
 
 
-def _extract_name(regions: list[TextRegion]) -> Optional[str]:
+def _extract_name(regions: list[TextRegion]) -> str | None:
     value = _labelled_value(regions, _NAME_LABELS, _NAME_HINDI_LABELS)
     if value is None or len(value) > 160:
         return None
@@ -305,7 +304,7 @@ def _is_address_footer(text: str) -> bool:
     return any(phrase in normalised for phrase in _ADDRESS_STOP_PHRASES)
 
 
-def _extract_address(regions: list[TextRegion]) -> Optional[str]:
+def _extract_address(regions: list[TextRegion]) -> str | None:
     label = _find_label_region(regions, _ADDRESS_LABELS, _ADDRESS_HINDI_LABELS)
     if label is None:
         return None
@@ -328,7 +327,7 @@ def _extract_address(regions: list[TextRegion]) -> Optional[str]:
 
 
 
-    stop_y: Optional[int] = None
+    stop_y: int | None = None
     for region in regions:
         if region is label or _top(region) < label_bottom - 4:
             continue
@@ -363,7 +362,7 @@ def _extract_address(regions: list[TextRegion]) -> Optional[str]:
     return ", ".join(parts)
 
 
-def _extract_issue_date(regions: list[TextRegion]) -> Optional[str]:
+def _extract_issue_date(regions: list[TextRegion]) -> str | None:
     value = _labelled_value(
         regions,
         _ISSUE_DATE_LABELS,
@@ -377,8 +376,8 @@ def _extract_issue_date(regions: list[TextRegion]) -> Optional[str]:
 
 def _extract_pincode(
     regions: list[TextRegion],
-    address: Optional[str],
-) -> Optional[str]:
+    address: str | None,
+) -> str | None:
     if address:
         match = _PINCODE_RE.search(address)
         if match:

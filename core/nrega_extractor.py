@@ -18,7 +18,6 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
-from typing import Optional
 
 from .ocr_engine import TextRegion
 
@@ -27,31 +26,31 @@ from .ocr_engine import TextRegion
 class NregaMember:
     """One adult household member listed as willing to work."""
 
-    serial_number: Optional[str] = None
-    name: Optional[str] = None
-    father_or_husband_name: Optional[str] = None
-    gender: Optional[str] = None
-    age: Optional[int] = None
+    serial_number: str | None = None
+    name: str | None = None
+    father_or_husband_name: str | None = None
+    gender: str | None = None
+    age: int | None = None
 
 
 @dataclass
 class NregaFields:
     """Stable household particulars shared by major job-card generations."""
 
-    job_card_number: Optional[str] = None
-    head_of_household: Optional[str] = None
-    category: Optional[str] = None
-    registration_date: Optional[str] = None
-    validity_from: Optional[str] = None
-    validity_to: Optional[str] = None
-    address: Optional[str] = None
-    village: Optional[str] = None
-    gram_panchayat: Optional[str] = None
-    block: Optional[str] = None
-    district: Optional[str] = None
-    state: Optional[str] = None
-    bpl_status: Optional[bool] = None
-    family_id: Optional[str] = None
+    job_card_number: str | None = None
+    head_of_household: str | None = None
+    category: str | None = None
+    registration_date: str | None = None
+    validity_from: str | None = None
+    validity_to: str | None = None
+    address: str | None = None
+    village: str | None = None
+    gram_panchayat: str | None = None
+    block: str | None = None
+    district: str | None = None
+    state: str | None = None
+    bpl_status: bool | None = None
+    family_id: str | None = None
     members: list[NregaMember] = field(default_factory=list)
 
 
@@ -402,7 +401,7 @@ def _label_score(text: str, aliases: tuple[str, ...]) -> float:
 
 def _best_label_region(
     regions: list[TextRegion], aliases: tuple[str, ...]
-) -> Optional[TextRegion]:
+) -> TextRegion | None:
     scored = [
         (_label_score(region.text, aliases), region.confidence, region)
         for region in regions
@@ -424,7 +423,7 @@ def _alias_token_count_at_start(text: str, aliases: tuple[str, ...]) -> int:
     return 0
 
 
-def _inline_value(text: str, aliases: tuple[str, ...]) -> Optional[str]:
+def _inline_value(text: str, aliases: tuple[str, ...]) -> str | None:
     for delimiter in (
         re.compile(r"\s*[:=]\s*"),
         re.compile(r"\s+[–—-]\s+"),
@@ -447,7 +446,7 @@ def _looks_like_known_label(text: str) -> bool:
 
 def _value_for_labels(
     regions: list[TextRegion], aliases: tuple[str, ...]
-) -> Optional[str]:
+) -> str | None:
     label = _best_label_region(regions, aliases)
     if label is None:
         return None
@@ -486,7 +485,7 @@ def _value_for_labels(
     return value or None
 
 
-def _normalise_job_card_number(text: str) -> Optional[str]:
+def _normalise_job_card_number(text: str) -> str | None:
     text = unicodedata.normalize("NFKC", text).upper()
     matches: list[tuple[int, str]] = []
     for match in _JOB_CARD_CANDIDATE_RE.finditer(text):
@@ -515,7 +514,7 @@ def _normalise_job_card_number(text: str) -> Optional[str]:
     return matches[0][1]
 
 
-def _find_job_card_number(regions: list[TextRegion]) -> Optional[str]:
+def _find_job_card_number(regions: list[TextRegion]) -> str | None:
     labelled = _value_for_labels(regions, _JOB_CARD_LABELS)
     if labelled:
         value = _normalise_job_card_number(labelled)
@@ -532,14 +531,14 @@ def _find_job_card_number(regions: list[TextRegion]) -> Optional[str]:
     return _normalise_job_card_number(" ".join(region.text for region in ordered))
 
 
-def _extract_date(text: Optional[str]) -> Optional[str]:
+def _extract_date(text: str | None) -> str | None:
     if not text:
         return None
     match = _DATE_RE.search(text)
     return match.group(0).strip() if match else None
 
 
-def _normalise_gender(text: Optional[str]) -> Optional[str]:
+def _normalise_gender(text: str | None) -> str | None:
     if not text:
         return None
     value = _normalise(text)
@@ -552,7 +551,7 @@ def _normalise_gender(text: Optional[str]) -> Optional[str]:
     return None
 
 
-def _normalise_category(text: Optional[str]) -> Optional[str]:
+def _normalise_category(text: str | None) -> str | None:
     if not text:
         return None
     value = _normalise(text).upper()
@@ -568,7 +567,7 @@ def _normalise_category(text: Optional[str]) -> Optional[str]:
     return text.strip() or None
 
 
-def _normalise_bpl(text: Optional[str]) -> Optional[bool]:
+def _normalise_bpl(text: str | None) -> bool | None:
     if not text:
         return None
     value = _normalise(text)
@@ -587,7 +586,7 @@ def _normalise_bpl(text: Optional[str]) -> Optional[bool]:
     return None
 
 
-def _parse_age(text: Optional[str]) -> Optional[int]:
+def _parse_age(text: str | None) -> int | None:
     if not text:
         return None
     match = re.search(r"\b(\d{1,3})\b", text)
@@ -597,7 +596,7 @@ def _parse_age(text: Optional[str]) -> Optional[int]:
     return age if 18 <= age <= 100 else None
 
 
-def _header_kind(text: str) -> Optional[str]:
+def _header_kind(text: str) -> str | None:
     groups = (
         ("serial", _SERIAL_HEADER_LABELS),
         ("relation", _RELATION_HEADER_LABELS),
@@ -644,14 +643,14 @@ def _table_headers(regions: list[TextRegion]) -> dict[str, TextRegion]:
     return best
 
 
-def _parse_compact_member_row(text: str) -> Optional[NregaMember]:
+def _parse_compact_member_row(text: str) -> NregaMember | None:
     """Parse OCR rows kept as one region, using visible table separators."""
     raw_parts = re.split(r"\s*[|│]\s*|\t+|\s{2,}", text.strip())
     parts = [part.strip(" .:;-") for part in raw_parts if part.strip(" .:;-")]
     if len(parts) < 3:
         return None
 
-    serial: Optional[str] = None
+    serial: str | None = None
     serial_match = re.fullmatch(r"(\d{1,3})[.)]?", parts[0])
     if serial_match:
         serial = serial_match.group(1)
@@ -775,7 +774,7 @@ def _members_from_table(regions: list[TextRegion]) -> list[NregaMember]:
 
 def _deduplicate_members(members: list[NregaMember]) -> list[NregaMember]:
     output: list[NregaMember] = []
-    seen: set[tuple[Optional[str], str]] = set()
+    seen: set[tuple[str | None, str]] = set()
     for member in members:
         if not member.name:
             continue
@@ -793,7 +792,7 @@ def _find_members(regions: list[TextRegion]) -> list[NregaMember]:
     return _deduplicate_members(table_members + compact_members)
 
 
-def _find_validity(regions: list[TextRegion]) -> tuple[Optional[str], Optional[str]]:
+def _find_validity(regions: list[TextRegion]) -> tuple[str | None, str | None]:
     validity = _value_for_labels(regions, _VALIDITY_LABELS)
     if validity:
         dates = [match.group(0).strip() for match in _DATE_RE.finditer(validity)]

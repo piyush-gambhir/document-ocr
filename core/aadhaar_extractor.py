@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
 
 from .ocr_engine import TextRegion
 from .validator import find_label_value, find_visual_field
@@ -73,18 +72,18 @@ _CARE_OF_RE = re.compile(r"\b([SCDWscdw])\s*/\s*[Oo]\b")
 
 @dataclass
 class AadhaarFields:
-    aadhaar_number: Optional[str] = None
-    name: Optional[str] = None
-    date_of_birth: Optional[str] = None
-    year_of_birth: Optional[str] = None
-    gender: Optional[str] = None
-    address: Optional[str] = None
-    pincode: Optional[str] = None
+    aadhaar_number: str | None = None
+    name: str | None = None
+    date_of_birth: str | None = None
+    year_of_birth: str | None = None
+    gender: str | None = None
+    address: str | None = None
+    pincode: str | None = None
     checksum_valid: bool = False
 
     aadhaar_masked: bool = False
-    aadhaar_last4: Optional[str] = None
-    vid: Optional[str] = None
+    aadhaar_last4: str | None = None
+    vid: str | None = None
 
 
 def _devanagari_ratio(text: str) -> float:
@@ -117,7 +116,7 @@ def _is_name_like(text: str) -> bool:
     return not any(w in _NAME_STOPWORDS for w in words)
 
 
-def _find_gender(regions: list[TextRegion]) -> Optional[str]:
+def _find_gender(regions: list[TextRegion]) -> str | None:
     for region in regions:
         text = region.text
 
@@ -133,15 +132,15 @@ def _find_gender(regions: list[TextRegion]) -> Optional[str]:
     return None
 
 
-def _find_dob_region(regions: list[TextRegion]) -> Optional[TextRegion]:
+def _find_dob_region(regions: list[TextRegion]) -> TextRegion | None:
     """Locate the region carrying the date/year of birth.
 
     Prefer a region that both mentions a DOB/birth label *and* carries a date;
     fall back to any birth-labelled region, then to any bare date region.
     """
-    labelled_with_date: Optional[TextRegion] = None
-    labelled: Optional[TextRegion] = None
-    bare_date: Optional[TextRegion] = None
+    labelled_with_date: TextRegion | None = None
+    labelled: TextRegion | None = None
+    bare_date: TextRegion | None = None
 
     for region in regions:
         upper = region.text.upper()
@@ -165,10 +164,10 @@ def _find_dob_region(regions: list[TextRegion]) -> Optional[TextRegion]:
 
 def _find_name(
     regions: list[TextRegion],
-    dob_region: Optional[TextRegion],
+    dob_region: TextRegion | None,
     *,
     is_front: bool,
-) -> Optional[str]:
+) -> str | None:
     candidates = [r for r in regions if _is_name_like(r.text)]
     if not candidates:
         return None
@@ -195,7 +194,7 @@ def _find_name(
     return candidates[0].text.strip()
 
 
-def _find_address(regions: list[TextRegion]) -> Optional[str]:
+def _find_address(regions: list[TextRegion]) -> str | None:
     label = find_visual_field(regions, ["ADDRESS", "पता"])
     if label is None:
         return None
@@ -228,14 +227,14 @@ def _find_address(regions: list[TextRegion]) -> Optional[str]:
     return ", ".join(text for _, text in lines[:6])
 
 
-def _strip_vid(text: str) -> tuple[str, Optional[str]]:
+def _strip_vid(text: str) -> tuple[str, str | None]:
     """Remove 16-digit VID sequences from ``text`` and return (cleaned, vid).
 
     Both spaced ("9148 6541 8231 2156") and bare ("9148654182312156") 16-digit
     forms are stripped so the downstream 12-digit Aadhaar matcher cannot slice
     the VID's leading twelve digits. The first VID found is surfaced.
     """
-    found: Optional[str] = None
+    found: str | None = None
 
     def _replace(match: re.Match[str]) -> str:
         nonlocal found

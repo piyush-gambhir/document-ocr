@@ -8,7 +8,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Optional
 
 from rapidfuzz import fuzz
 
@@ -60,7 +59,7 @@ class ValidationResult:
 def find_visual_field(
     regions: list[TextRegion],
     keywords: list[str],
-) -> Optional[TextRegion]:
+) -> TextRegion | None:
     """Find the best label match for the given keywords.
 
     OCR label text is noisy, so prefer exact phrase matches and longer, more
@@ -148,7 +147,7 @@ def find_visual_value_near(
     regions: list[TextRegion],
     label_region: TextRegion,
     max_y_distance: int = 80,
-) -> Optional[TextRegion]:
+) -> TextRegion | None:
     """Find the OCR region immediately below a label region."""
     label_bottom = max(p[1] for p in label_region.bbox)
     label_left = find_label_row_left_edge(regions, label_region)
@@ -176,7 +175,7 @@ def find_visual_value_right(
     regions: list[TextRegion],
     label_region: TextRegion,
     max_x_distance: int = 450,
-) -> Optional[TextRegion]:
+) -> TextRegion | None:
     """Find the value region on the same row, immediately to the right of a label.
 
     KYC cards (PAN / Aadhaar / DL / Voter ID) commonly lay fields out as
@@ -212,7 +211,7 @@ def find_visual_value_right(
 def find_label_value(
     regions: list[TextRegion],
     labels: list[str],
-) -> Optional[str]:
+) -> str | None:
     """Resolve an explicit inline value, then same-row-right and below."""
     label_region = find_visual_field(regions, labels)
     if label_region is None:
@@ -237,7 +236,7 @@ def find_label_value(
     return text or None
 
 
-def _parse_date_flexible(text: str) -> Optional[date]:
+def _parse_date_flexible(text: str) -> date | None:
     """Try multiple date formats to parse a visual date field."""
     text = text.strip().replace("/", "-").replace(".", "-")
     formats = ["%Y-%m-%d", "%d-%m-%Y", "%d %b %Y", "%d %B %Y", "%Y%m%d"]
@@ -269,7 +268,7 @@ def _looks_like_field_label(text: str) -> bool:
 
 
 def validate(
-    mrz: Optional[MRZResult],
+    mrz: MRZResult | None,
     regions: list[TextRegion],
 ) -> ValidationResult:
     """

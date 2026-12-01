@@ -18,9 +18,10 @@ import sys
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any
+from collections.abc import Callable, Mapping, Sequence
 
 
 MANIFEST_SCHEMA_VERSION = 1
@@ -1006,7 +1007,7 @@ def evaluate_manifest(
         "reportSchemaVersion": REPORT_SCHEMA_VERSION,
         "manifestSchemaVersion": manifest["schemaVersion"],
         "datasetVersion": manifest["datasetVersion"],
-        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "generatedAt": datetime.now(UTC).isoformat(),
         "fieldBlocks": dict(field_blocks),
         "passed": not failures,
         "summary": summary_metrics,

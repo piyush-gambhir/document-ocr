@@ -1,9 +1,8 @@
 
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, lstatSync, writeFileSync } from 'node:fs'
-import { dirname, extname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { extname, join, resolve } from 'node:path'
 
-const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const packageDir = resolve(import.meta.dirname, '..')
 const repo = resolve(packageDir, '../..')
 const destination = join(packageDir, 'hosting')
 const extensions = new Set(['.py', '.html', '.toml', '.yaml', '.yml', '.json', '.jsonc', '.ts', '.js', '.mjs', '.sh', '.tf', '.hcl', '.md'])

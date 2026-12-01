@@ -11,7 +11,7 @@ import re
 import math
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Callable
+from collections.abc import Callable
 
 import pycountry
 

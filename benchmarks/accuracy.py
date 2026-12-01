@@ -12,7 +12,8 @@ import os
 import statistics
 import sys
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any
+from collections.abc import Callable, Mapping, Sequence
 
 STATUS_MATCH_TARGET = 0.95
 FIELD_ACCURACY_TARGET = 0.97

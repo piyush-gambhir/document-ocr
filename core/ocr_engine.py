@@ -9,7 +9,6 @@ from __future__ import annotations
 import logging
 import threading
 from dataclasses import dataclass
-from typing import Optional
 
 import numpy as np
 
@@ -181,7 +180,7 @@ def run_band_ocr(image: np.ndarray) -> list[TextRegion]:
 def run_ocr(
     image: np.ndarray,
     *,
-    lang: Optional[str] = None,
+    lang: str | None = None,
 ) -> list[TextRegion]:
     """
     Run OCR on a preprocessed image.

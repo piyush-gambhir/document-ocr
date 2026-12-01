@@ -11,7 +11,6 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Optional
 
 from .ocr_engine import TextRegion
 
@@ -83,8 +82,8 @@ def _parse_mrz_date(
     yymmdd: str,
     *,
     is_expiry: bool = False,
-    reference_date: Optional[date] = None,
-) -> Optional[str]:
+    reference_date: date | None = None,
+) -> str | None:
     """Resolve an MRZ's two-digit year and validate the calendar date.
 
     Birth dates use the most recent occurrence not after the reference date.
@@ -115,9 +114,9 @@ def _parse_mrz_date(
 
 @dataclass
 class MRZField:
-    value: Optional[str]
+    value: str | None
     raw: str
-    checksum_valid: Optional[bool] = None
+    checksum_valid: bool | None = None
 
 
 @dataclass
@@ -158,7 +157,7 @@ def _clean_mrz_text(raw: str) -> str:
     return text
 
 
-def _find_mrz_lines(regions: list[TextRegion]) -> Optional[tuple[str, str]]:
+def _find_mrz_lines(regions: list[TextRegion]) -> tuple[str, str] | None:
     """Identify the two MRZ lines from OCR output."""
     mrz_regions: list[tuple[int, str]] = []
     for region in regions:
@@ -213,7 +212,7 @@ def _clean_name(raw: str) -> str:
     return raw.replace("<", " ").strip()
 
 
-def parse_mrz(regions: list[TextRegion]) -> Optional[MRZResult]:
+def parse_mrz(regions: list[TextRegion]) -> MRZResult | None:
     """
     Parse MRZ from OCR text regions.
 
