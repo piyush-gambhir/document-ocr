@@ -7,7 +7,7 @@ Contributions are welcome.
 Requirements:
 
 - Python 3.14
-- Node.js 26.13.1 for development and CI
+- Node.js 26.14.0 for development and CI
 - [uv](https://docs.astral.sh/uv/)
 
 ```bash
@@ -17,7 +17,7 @@ make build
 ```
 
 The published TypeScript SDK keeps its existing Node.js 18 or later runtime support.
-The deployment packages and development toolchain use Node.js 26.13.1.
+The deployment packages and development toolchain use Node.js 26.14.0.
 
 Keep changes focused, add tests for changed behavior, and update the public
 types and documentation when the response schema changes.

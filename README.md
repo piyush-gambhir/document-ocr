@@ -122,7 +122,7 @@ The image pre-downloads PP-OCRv5 models at build time so the first request is fa
 
 ### Node.js (npm package)
 
-Development and publishing use Node.js 26.13.1. The SDK retains its Node.js 18
+Development and publishing use Node.js 26.14.0. The SDK retains its Node.js 18
 or later runtime requirement.
 
 ```bash
