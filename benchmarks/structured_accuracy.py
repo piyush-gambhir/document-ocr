@@ -13,7 +13,8 @@ import sys
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any
+from collections.abc import Callable, Mapping, Sequence
 
 from benchmarks import kyc_accuracy as engine
 from core.document_registry import list_document_profiles

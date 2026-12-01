@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from statistics import fmean
-from typing import Any, Optional
+from typing import Any
 
 from .ocr_engine import TextRegion
 from .validators import (
@@ -36,7 +36,7 @@ class KycExtractionAssessment:
 
     complete: bool
     confidence: float
-    identifier_valid: Optional[bool]
+    identifier_valid: bool | None
     missing_required_fields: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -62,7 +62,7 @@ def assess_kyc_extraction(
             "dateOfBirth": _value(extracted, "date_of_birth"),
         }
         identifier = _value(extracted, "pan_number")
-        identifier_valid: Optional[bool] = bool(
+        identifier_valid: bool | None = bool(
             identifier and is_valid_pan(identifier)
         )
         warnings: list[str] = []
@@ -177,7 +177,7 @@ def _assess_aadhaar(
 
     warnings: list[str] = []
     if number:
-        identifier_valid: Optional[bool] = is_valid_aadhaar(number)
+        identifier_valid: bool | None = is_valid_aadhaar(number)
     elif masked and last4:
         identifier_valid = None
         warnings.append("MASKED_AADHAAR_CHECKSUM_UNAVAILABLE")
@@ -190,7 +190,7 @@ def _assess_aadhaar(
 
 def _build_assessment(
     required: dict[str, Any],
-    identifier_valid: Optional[bool],
+    identifier_valid: bool | None,
     regions: list[TextRegion],
     warnings: list[str],
 ) -> KycExtractionAssessment:
@@ -381,7 +381,7 @@ def _require_not_future_date(
         errors.append(error)
 
 
-def _parse_printed_date(value: Any) -> Optional[date]:
+def _parse_printed_date(value: Any) -> date | None:
     if not isinstance(value, str) or not value.strip():
         return None
     normalised = value.strip().replace("/", "-").replace(".", "-")

@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
 
 from .ocr_engine import TextRegion
 from .validator import find_label_value, find_visual_field
@@ -60,17 +59,17 @@ _DOB_LABELS = [
 
 @dataclass
 class PanFields:
-    pan_number: Optional[str] = None
-    name: Optional[str] = None
-    father_name: Optional[str] = None
-    date_of_birth: Optional[str] = None
+    pan_number: str | None = None
+    name: str | None = None
+    father_name: str | None = None
+    date_of_birth: str | None = None
 
 
 
 
 
 
-def _find_pan_number(regions: list[TextRegion]) -> Optional[str]:
+def _find_pan_number(regions: list[TextRegion]) -> str | None:
     """Locate the PAN by shape, preferring a holder-type-valid token.
 
     Strategy, best-first:
@@ -92,7 +91,7 @@ def _find_pan_number(regions: list[TextRegion]) -> Optional[str]:
         if pan:
             return pan
 
-    shaped_fallback: Optional[str] = None
+    shaped_fallback: str | None = None
     for region in regions:
         pan = normalize_pan(region.text)
         if pan is None:
@@ -108,7 +107,7 @@ def _find_pan_number(regions: list[TextRegion]) -> Optional[str]:
 
 
 
-def _find_date(regions: list[TextRegion]) -> Optional[str]:
+def _find_date(regions: list[TextRegion]) -> str | None:
     """Prefer a date adjacent to a DOB label; fall back to the first date.
 
     DOB is left as the printed string (DD/MM/YYYY or DD-MM-YYYY) — see the
@@ -132,7 +131,7 @@ def _find_date(regions: list[TextRegion]) -> Optional[str]:
 
 
 
-def _clean_value(text: Optional[str]) -> Optional[str]:
+def _clean_value(text: str | None) -> str | None:
     """Strip leftover label punctuation/whitespace from a resolved value."""
     if text is None:
         return None
@@ -142,7 +141,7 @@ def _clean_value(text: Optional[str]) -> Optional[str]:
     return cleaned or None
 
 
-def _resolve_names(regions: list[TextRegion]) -> tuple[Optional[str], Optional[str]]:
+def _resolve_names(regions: list[TextRegion]) -> tuple[str | None, str | None]:
     """Resolve (name, father_name) ensuring ``name`` never collapses into it.
 
     The "Name" label is a substring of "Father's Name", so a naive lookup can

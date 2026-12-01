@@ -5,7 +5,7 @@ export default defineConfig({
   format: ['esm', 'cjs'],
 
 
-  dts: { compilerOptions: { ignoreDeprecations: '6.0' } },
+  dts: true,
   sourcemap: true,
   clean: true,
   outDir: 'dist',

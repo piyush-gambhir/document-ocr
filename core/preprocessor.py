@@ -12,7 +12,6 @@ import io
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional, Union
 
 import cv2
 import numpy as np
@@ -51,14 +50,14 @@ class PreprocessResult:
     warnings: list[str] = field(default_factory=list)
 
 
-    unenhanced_image: Optional[np.ndarray] = field(default=None, repr=False)
+    unenhanced_image: np.ndarray | None = field(default=None, repr=False)
 
 
 
 
 
 
-def _load_image(source: Union[str, bytes, Path]) -> np.ndarray:
+def _load_image(source: str | bytes | Path) -> np.ndarray:
     """Load image from file path, bytes, or Path and return BGR numpy array."""
 
 
@@ -90,7 +89,7 @@ def _load_image(source: Union[str, bytes, Path]) -> np.ndarray:
         raise ImageQualityError("INVALID_IMAGE") from exc
 
 
-def _load_pdf_first_page(source: Union[str, bytes, Path]) -> np.ndarray:
+def _load_pdf_first_page(source: str | bytes | Path) -> np.ndarray:
     """Render a bounded first PDF page in the common 1600-pixel coordinate plane."""
     from .document_input import input_bytes, pdf_pages
     return pdf_pages(input_bytes(source), first_only=True)[0].image
@@ -113,7 +112,7 @@ def _check_blur(img: np.ndarray, threshold: float = BLUR_THRESHOLD) -> None:
         raise ImageQualityError("IMAGE_TOO_BLURRY")
 
 
-def _check_glare(img: np.ndarray) -> Optional[str]:
+def _check_glare(img: np.ndarray) -> str | None:
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     v_channel = hsv[:, :, 2]
     ratio = np.count_nonzero(v_channel > GLARE_V_THRESHOLD) / v_channel.size
@@ -254,7 +253,7 @@ class ImageQualityError(Exception):
 
 
 def preprocess(
-    source: Union[str, bytes, Path],
+    source: str | bytes | Path,
     *,
     blur_threshold: float = BLUR_THRESHOLD,
 ) -> PreprocessResult:

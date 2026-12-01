@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
 
 from .ocr_engine import TextRegion
 from .validator import (
@@ -119,25 +118,25 @@ _GENERIC_ADDRESS_LABELS = ["ADDRESS", "ADD", "ADDR"]
 
 @dataclass
 class DrivingLicenceFields:
-    dl_number: Optional[str] = None
-    name: Optional[str] = None
-    date_of_birth: Optional[str] = None
-    issue_date: Optional[str] = None
-    validity_date: Optional[str] = None
-    address: Optional[str] = None
+    dl_number: str | None = None
+    name: str | None = None
+    date_of_birth: str | None = None
+    issue_date: str | None = None
+    validity_date: str | None = None
+    address: str | None = None
     # --- Added fields (must be synced to TS DrivingLicenceFields) ---
-    relation_name: Optional[str] = None
-    blood_group: Optional[str] = None
-    class_of_vehicle: Optional[str] = None
+    relation_name: str | None = None
+    blood_group: str | None = None
+    class_of_vehicle: str | None = None
 
-    validity_date_transport: Optional[str] = None
-
-
+    validity_date_transport: str | None = None
 
 
 
 
-def _find_dl_number(regions: list[TextRegion]) -> Optional[str]:
+
+
+def _find_dl_number(regions: list[TextRegion]) -> str | None:
     """Recover the DL number, including the case where OCR splits it in two.
 
     First try a direct ``normalize_dl`` scan over each region (handles
@@ -181,7 +180,7 @@ def _find_dl_number(regions: list[TextRegion]) -> Optional[str]:
 
 
 
-def _first_date(text: Optional[str]) -> Optional[str]:
+def _first_date(text: str | None) -> str | None:
     if not text:
         return None
     m = _DATE_RE.search(text)
@@ -192,8 +191,8 @@ def _labelled_date(
     regions: list[TextRegion],
     labels: list[str],
     *,
-    label_region: Optional[TextRegion] = None,
-) -> Optional[str]:
+    label_region: TextRegion | None = None,
+) -> str | None:
     """Resolve a date by the label adjacent to it (right then below).
 
     The label's *own* text is also inspected: some compact layouts print the
@@ -217,7 +216,7 @@ def _labelled_date(
     return None
 
 
-def _find_validity_date(regions: list[TextRegion]) -> tuple[Optional[str], Optional[str]]:
+def _find_validity_date(regions: list[TextRegion]) -> tuple[str | None, str | None]:
     """Return ``(primary_validity, transport_validity)``.
 
     Indian DLs may carry two validity dates: NT (non-transport) and TR
@@ -288,7 +287,7 @@ def _looks_like_value(text: str) -> bool:
     return len(re.sub(r"[^A-Za-z]", "", cleaned)) >= 2
 
 
-def _find_name(regions: list[TextRegion]) -> Optional[str]:
+def _find_name(regions: list[TextRegion]) -> str | None:
     """Resolve the holder name, avoiding the relation (S/D/W of) value.
 
     ``find_visual_field`` for "NAME" can latch onto a relation label whose
@@ -301,7 +300,7 @@ def _find_name(regions: list[TextRegion]) -> Optional[str]:
     return None
 
 
-def _find_relation(regions: list[TextRegion]) -> Optional[str]:
+def _find_relation(regions: list[TextRegion]) -> str | None:
     value = find_label_value(regions, _RELATION_LABELS)
     if value and _looks_like_value(value) and not _is_known_label(value):
         return value.strip()
@@ -312,7 +311,7 @@ def _find_relation(regions: list[TextRegion]) -> Optional[str]:
 
 
 
-def _normalise_blood_group(text: str) -> Optional[str]:
+def _normalise_blood_group(text: str) -> str | None:
     upper = text.upper()
 
     if re.search(r"BLOOD|GROUP|\bBG\b", upper):
@@ -326,7 +325,7 @@ def _normalise_blood_group(text: str) -> Optional[str]:
     return f"{group}{sign}"
 
 
-def _find_blood_group(regions: list[TextRegion]) -> Optional[str]:
+def _find_blood_group(regions: list[TextRegion]) -> str | None:
     labelled = find_label_value(regions, _BLOOD_GROUP_LABELS)
     if labelled and (group := _normalise_blood_group(labelled)):
         return group
@@ -344,7 +343,7 @@ def _find_blood_group(regions: list[TextRegion]) -> Optional[str]:
     return None
 
 
-def _find_class_of_vehicle(regions: list[TextRegion]) -> Optional[str]:
+def _find_class_of_vehicle(regions: list[TextRegion]) -> str | None:
     """Collect class-of-vehicle (COV) tokens (e.g. ``MCWG``, ``LMV``).
 
     Returns the COV value adjacent to a COV label; falls back to scanning for
@@ -385,7 +384,7 @@ def _extract_cov_tokens(text: str) -> list[str]:
 
 def _collect_address_block(
     regions: list[TextRegion], label: TextRegion
-) -> Optional[str]:
+) -> str | None:
     """Collect the (possibly multi-line) address block beneath/right of a label."""
     label_bottom = max(p[1] for p in label.bbox)
     label_top = min(p[1] for p in label.bbox)
@@ -419,7 +418,7 @@ def _collect_address_block(
 
 
     candidates.sort(key=lambda x: (x[0], x[1]))
-    stop_y: Optional[int] = None
+    stop_y: int | None = None
     for top, _left, text in candidates:
         if _is_other_label(text):
             stop_y = top
@@ -468,7 +467,7 @@ def _is_other_label(text: str) -> bool:
     return any(f" {hint} " in padded for hint in _OTHER_LABEL_HINTS)
 
 
-def _find_address(regions: list[TextRegion]) -> Optional[str]:
+def _find_address(regions: list[TextRegion]) -> str | None:
     """Collect the address block, preferring the present/current address.
 
     Order of preference:

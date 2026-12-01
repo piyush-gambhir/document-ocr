@@ -15,18 +15,18 @@ import logging
 import os
 import time
 from contextlib import contextmanager
-from typing import Iterator, Optional
+from collections.abc import Iterator
 
 logger = logging.getLogger("document-ocr.recovery_budget")
 
 BUDGET_ENV = "DOCUMENT_OCR_RECOVERY_BUDGET_SECONDS"
 DEFAULT_BUDGET_SECONDS = 5.0
 
-_deadline: contextvars.ContextVar[Optional[float]] = contextvars.ContextVar(
+_deadline: contextvars.ContextVar[float | None] = contextvars.ContextVar(
     "document_ocr_recovery_deadline", default=None)
 
 
-def configured_budget(raw: Optional[str] = None) -> Optional[float]:
+def configured_budget(raw: str | None = None) -> float | None:
     """Seconds allowed from scan start, or None for no limit."""
     value = (os.getenv(BUDGET_ENV) if raw is None else raw) or ""
     value = value.strip().lower()

@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
 
 from .ocr_engine import TextRegion
 from .validator import find_label_row_left_edge, find_visual_field, find_visual_value_near
@@ -29,17 +28,17 @@ from .validator import find_label_row_left_edge, find_visual_field, find_visual_
 
 @dataclass
 class BackPageFields:
-    father_name: Optional[str] = None
-    mother_name: Optional[str] = None
-    spouse_name: Optional[str] = None
-    address: Optional[str] = None
-    pincode: Optional[str] = None
-    city: Optional[str] = None
-    state: Optional[str] = None
-    file_number: Optional[str] = None
-    old_passport_number: Optional[str] = None
-    old_passport_date_of_issue: Optional[str] = None
-    old_passport_place_of_issue: Optional[str] = None
+    father_name: str | None = None
+    mother_name: str | None = None
+    spouse_name: str | None = None
+    address: str | None = None
+    pincode: str | None = None
+    city: str | None = None
+    state: str | None = None
+    file_number: str | None = None
+    old_passport_number: str | None = None
+    old_passport_date_of_issue: str | None = None
+    old_passport_place_of_issue: str | None = None
 
 
 
@@ -119,7 +118,7 @@ def _collect_multiline_value(
     *,
     max_lines: int = 5,
     max_y_gap: int = 50,
-    stop_labels: Optional[list[list[str]]] = None,
+    stop_labels: list[list[str]] | None = None,
 ) -> list[TextRegion]:
     """Collect multiple value regions below a label (for address blocks).
 
@@ -203,7 +202,7 @@ def _is_mostly_non_latin(text: str) -> bool:
 
 
 
-def _parse_address(address_regions: list[TextRegion]) -> tuple[str, Optional[str], Optional[str], Optional[str]]:
+def _parse_address(address_regions: list[TextRegion]) -> tuple[str, str | None, str | None, str | None]:
     """Parse address regions into (full_address, pincode, city, state)."""
     lines = [r.text.strip() for r in address_regions if r.text.strip()]
     full_address = ", ".join(lines)
@@ -269,7 +268,7 @@ def _parse_address(address_regions: list[TextRegion]) -> tuple[str, Optional[str
 
 def _scan_state_and_city_from_tokens(
     full_address: str,
-) -> tuple[Optional[str], Optional[str]]:
+) -> tuple[str | None, str | None]:
     """Tokenize the full address by punctuation and infer state + city.
 
     The state is the first token that matches a known Indian state name or
@@ -290,7 +289,7 @@ def _scan_state_and_city_from_tokens(
 
     upper_to_canonical = {name.upper(): name for name in _STATE_CODES.values()}
 
-    state: Optional[str] = None
+    state: str | None = None
     state_idx = -1
     for i, tok in enumerate(tokens):
         upper = tok.upper()
@@ -303,7 +302,7 @@ def _scan_state_and_city_from_tokens(
             state_idx = i
             break
 
-    city: Optional[str] = None
+    city: str | None = None
     if state_idx > 0:
         for j in range(state_idx - 1, -1, -1):
             prev = tokens[j].strip()
@@ -429,7 +428,7 @@ _OLD_PASSPORT_ROW_LABEL_KEYWORDS = {"FILE", "ADDRESS", "FATHER", "MOTHER", "SPOU
 def _extract_old_passport_row(
     regions: list[TextRegion],
     old_pp_label: TextRegion,
-) -> tuple[Optional[str], Optional[str], Optional[str]]:
+) -> tuple[str | None, str | None, str | None]:
     """Pull (passport_no, date_of_issue, place_of_issue) from the row directly
     below the compound Old-Passport label.
 
@@ -471,9 +470,9 @@ def _extract_old_passport_row(
 
     row_regions.sort(key=lambda r: min(p[0] for p in r.bbox))
 
-    pp_no: Optional[str] = None
-    doi: Optional[str] = None
-    poi: Optional[str] = None
+    pp_no: str | None = None
+    doi: str | None = None
+    poi: str | None = None
 
     for region in row_regions:
         text = region.text.strip()
