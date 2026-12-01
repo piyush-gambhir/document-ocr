@@ -10,7 +10,6 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field, fields as dataclass_fields
 from pathlib import Path
-from typing import Optional, Union
 
 from .aadhaar_extractor import AadhaarFields, extract_aadhaar
 from .back_page_extractor import BackPageFields, extract_back_page
@@ -46,17 +45,17 @@ TARGETED_CROP_TOP_RATIO = 0.45
 
 @dataclass
 class PassportFields:
-    surname: Optional[str] = None
-    given_names: Optional[str] = None
-    full_name: Optional[str] = None
-    passport_number: Optional[str] = None
-    nationality: Optional[str] = None
-    date_of_birth: Optional[str] = None
-    sex: Optional[str] = None
-    expiry_date: Optional[str] = None
-    issue_date: Optional[str] = None
-    place_of_birth: Optional[str] = None
-    country_code: Optional[str] = None
+    surname: str | None = None
+    given_names: str | None = None
+    full_name: str | None = None
+    passport_number: str | None = None
+    nationality: str | None = None
+    date_of_birth: str | None = None
+    sex: str | None = None
+    expiry_date: str | None = None
+    issue_date: str | None = None
+    place_of_birth: str | None = None
+    country_code: str | None = None
 
 
 @dataclass
@@ -65,31 +64,31 @@ class DocumentScanResult:
     document_type: str
     page_type: str
     confidence: float
-    fields: Optional[PassportFields] = None
-    back_page_fields: Optional[BackPageFields] = None
-    pan_fields: Optional[PanFields] = None
-    aadhaar_fields: Optional[AadhaarFields] = None
-    driving_licence_fields: Optional[DrivingLicenceFields] = None
-    voter_id_fields: Optional[VoterIdFields] = None
-    nrega_job_card_fields: Optional[NregaFields] = None
-    npr_letter_fields: Optional[NprLetterFields] = None
-    mrz_raw: Optional[tuple[str, str]] = None
+    fields: PassportFields | None = None
+    back_page_fields: BackPageFields | None = None
+    pan_fields: PanFields | None = None
+    aadhaar_fields: AadhaarFields | None = None
+    driving_licence_fields: DrivingLicenceFields | None = None
+    voter_id_fields: VoterIdFields | None = None
+    nrega_job_card_fields: NregaFields | None = None
+    npr_letter_fields: NprLetterFields | None = None
+    mrz_raw: tuple[str, str] | None = None
     mrz_valid: bool = False
     low_confidence: bool = False
-    unsupported_reason: Optional[str] = None
-    identifier_valid: Optional[bool] = None
+    unsupported_reason: str | None = None
+    identifier_valid: bool | None = None
     missing_required_fields: list[str] = field(default_factory=list)
     probe_text: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     processing_ms: int = 0
 
-    document_fields: Optional[dict] = None
-    issuing_country: Optional[str] = None
-    issuing_region: Optional[str] = None
-    field_evidence: Optional[dict] = None
-    checks: Optional[dict] = None
-    image_size: Optional[list[int]] = None
+    document_fields: dict | None = None
+    issuing_country: str | None = None
+    issuing_region: str | None = None
+    field_evidence: dict | None = None
+    checks: dict | None = None
+    image_size: list[int] | None = None
 
     def to_dict(self) -> dict:
         result = {
@@ -131,7 +130,7 @@ class DocumentScanResult:
 
 
 def scan(
-    image_input: Union[str, bytes, Path], *, document_type: str | None = None,
+    image_input: str | bytes | Path, *, document_type: str | None = None,
     country: str | None = None, include_evidence: bool = False,
 ) -> DocumentScanResult:
     """Scan one image/PDF page. Use scan_document for grouped images/all PDF pages.
@@ -166,7 +165,7 @@ def _prepare_image(image_input) -> PreprocessResult:
         return prep
 
 
-def _readable_despite_blur(image_input, exc: ImageQualityError) -> Optional[PreprocessResult]:
+def _readable_despite_blur(image_input, exc: ImageQualityError) -> PreprocessResult | None:
     """Overrule the blur gate only for a passport whose MRZ reads with valid check digits.
 
     The gate scores sharpness over the whole frame, so a sharp passport that
@@ -187,7 +186,7 @@ def _readable_despite_blur(image_input, exc: ImageQualityError) -> Optional[Prep
     return prep
 
 
-def preview_image(image_input: Union[str, bytes, Path]):
+def preview_image(image_input: str | bytes | Path):
     """Return the exact coordinate plane used for first-page extraction evidence."""
     data = input_bytes(image_input)
     if data.startswith(b"%PDF-"):
@@ -599,7 +598,7 @@ def _snake_to_camel(name: str) -> str:
     return parts[0] + "".join(part.title() for part in parts[1:])
 
 
-def _dataclass_to_camel_dict(obj) -> Optional[dict]:
+def _dataclass_to_camel_dict(obj) -> dict | None:
     """Serialise a per-document field dataclass to a camelCase dict (or None)."""
     if obj is None:
         return None
@@ -643,7 +642,7 @@ def _offset_regions(regions: list[TextRegion], *, x_offset: int = 0, y_offset: i
     return offset_regions
 
 
-def _candidate_score(mrz: Optional[MRZResult], regions: list[TextRegion]) -> tuple:
+def _candidate_score(mrz: MRZResult | None, regions: list[TextRegion]) -> tuple:
 
     return (
         bool(mrz and mrz.overall_checksum_valid),
@@ -668,7 +667,7 @@ def _has_meaningful_fields(fields: PassportFields) -> bool:
 
 
 def _build_fields(
-    mrz: Optional[MRZResult],
+    mrz: MRZResult | None,
     regions: list[TextRegion],
 ) -> PassportFields:
     fields = PassportFields()
@@ -702,7 +701,7 @@ def _build_fields(
 def _extract_visual_field(
     regions: list[TextRegion],
     labels: list[str],
-) -> Optional[str]:
+) -> str | None:
     label_region = find_visual_field(regions, labels)
     if label_region is None:
         return None

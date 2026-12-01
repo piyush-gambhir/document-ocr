@@ -176,7 +176,7 @@ async def _execute(function, *args, **kwargs):
             raise
         future.add_done_callback(_scan_finished)
         return await asyncio.wait_for(asyncio.shield(future), timeout=max(0, deadline - asyncio.get_running_loop().time()))
-    except asyncio.TimeoutError:
+    except TimeoutError:
         logger.warning("[%s] scan_timeout", request_id)
         return JSONResponse(status_code=504, content={"error": "SCAN_TIMEOUT"})
     except OCRModelInitError:

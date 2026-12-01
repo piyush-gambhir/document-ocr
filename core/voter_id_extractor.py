@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Optional
 
 from .ocr_engine import TextRegion
 from .validator import (
@@ -89,14 +88,14 @@ _HINDI_TRANS = "अन्य"
 
 @dataclass
 class VoterIdFields:
-    epic_number: Optional[str] = None
-    name: Optional[str] = None
-    relation_name: Optional[str] = None
+    epic_number: str | None = None
+    name: str | None = None
+    relation_name: str | None = None
 
-    relation_type: Optional[str] = None
-    gender: Optional[str] = None
-    date_of_birth: Optional[str] = None
-    age: Optional[str] = None
+    relation_type: str | None = None
+    gender: str | None = None
+    date_of_birth: str | None = None
+    age: str | None = None
 
 
 
@@ -113,7 +112,7 @@ def _is_relation_label(text: str) -> bool:
     return any(tok in letters for tok in ("FATHER", "HUSBAND", "MOTHER"))
 
 
-def _clean_value(text: Optional[str]) -> Optional[str]:
+def _clean_value(text: str | None) -> str | None:
     """Trim a value and strip a leading 'Label :' fragment / stray punctuation."""
     if not text:
         return None
@@ -128,7 +127,7 @@ def _clean_value(text: Optional[str]) -> Optional[str]:
     return value or None
 
 
-def _find_epic(regions: list[TextRegion]) -> Optional[str]:
+def _find_epic(regions: list[TextRegion]) -> str | None:
     """First EPIC-shaped token anywhere on the card."""
     for region in regions:
         epic = normalize_epic(region.text)
@@ -141,7 +140,7 @@ def _find_epic(regions: list[TextRegion]) -> Optional[str]:
 
 
 
-def _find_holder_name(regions: list[TextRegion]) -> Optional[str]:
+def _find_holder_name(regions: list[TextRegion]) -> str | None:
     """Resolve the elector's own name without collapsing into the relation name.
 
     `find_visual_field` matches a bare "NAME" against "FATHER'S NAME" too, so we
@@ -165,7 +164,7 @@ def _find_holder_name(regions: list[TextRegion]) -> Optional[str]:
     return _clean_value(value)
 
 
-def _find_relation(regions: list[TextRegion]) -> tuple[Optional[str], Optional[str]]:
+def _find_relation(regions: list[TextRegion]) -> tuple[str | None, str | None]:
     """Return (relation_name, relation_type) from father/husband/mother labels."""
     for labels, rtype in (
         (_FATHER_LABELS, "father"),
@@ -195,7 +194,7 @@ def _find_relation(regions: list[TextRegion]) -> tuple[Optional[str], Optional[s
 
 
 
-def _normalise_gender(value: Optional[str]) -> Optional[str]:
+def _normalise_gender(value: str | None) -> str | None:
     if not value:
         return None
     text = value.strip()
@@ -225,7 +224,7 @@ def _normalise_gender(value: Optional[str]) -> Optional[str]:
     return None
 
 
-def _scan_gender(regions: list[TextRegion]) -> Optional[str]:
+def _scan_gender(regions: list[TextRegion]) -> str | None:
     """Fallback: find a region whose text *is* a gender value.
 
     Used when the gender label is Hindi-only (so find_visual_field can't see it)
@@ -246,7 +245,7 @@ def _scan_gender(regions: list[TextRegion]) -> Optional[str]:
     return None
 
 
-def _find_gender(regions: list[TextRegion]) -> Optional[str]:
+def _find_gender(regions: list[TextRegion]) -> str | None:
 
     labelled = _normalise_gender(find_label_value(regions, _GENDER_LABELS))
     if labelled:
@@ -269,7 +268,7 @@ def _find_gender(regions: list[TextRegion]) -> Optional[str]:
 
 
 
-def _find_dob(regions: list[TextRegion]) -> Optional[str]:
+def _find_dob(regions: list[TextRegion]) -> str | None:
     """A dd/mm/yyyy date tied to a DOB label, else the first plausible date."""
     labelled = find_label_value(regions, _DOB_LABELS)
     if labelled:
@@ -289,7 +288,7 @@ def _find_dob(regions: list[TextRegion]) -> Optional[str]:
     return None
 
 
-def _find_age(regions: list[TextRegion], joined: str) -> Optional[str]:
+def _find_age(regions: list[TextRegion], joined: str) -> str | None:
     """Integer age from an 'Age'/'Age as on ...' label or fragment.
 
     Resilient to "Age as on 1.1.2024 : 34" by ignoring the date-like year and
@@ -324,7 +323,7 @@ def _find_age(regions: list[TextRegion], joined: str) -> Optional[str]:
     return None
 
 
-def _age_from_fragment(text: str) -> Optional[str]:
+def _age_from_fragment(text: str) -> str | None:
     """Extract an age integer from a fragment, skipping any embedded date.
 
     "Age as on 1.1.2024 : 34" → "34"; "Age 34" → "34"; "34" → "34".
