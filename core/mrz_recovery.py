@@ -182,7 +182,7 @@ def recover_passport_mrz(image, regions: list[TextRegion], ocr, recognize_line=N
                 continue
             if existing and existing.overall_checksum_valid and 'MRZ_NAME_PADDING_NOISE' in parsed.errors:
                 continue
-            if existing and existing.passport_number.value != parsed.passport_number.value:
+            if existing and existing.overall_checksum_valid and existing.passport_number.value != parsed.passport_number.value:
                 continue
 
             visual = [r for r in regions if not (
