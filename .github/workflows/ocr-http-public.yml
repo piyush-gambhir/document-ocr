@@ -39,9 +39,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  public-http:
+  http-shard:
+    name: HTTP (${{ matrix.role }} ${{ matrix.suite }})
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: baseline
+            suite: routes
+            args: '--concurrency 1'
+          - role: baseline
+            suite: c2
+            args: '--concurrency 1 2 --skip-route-checks'
+          - role: baseline
+            suite: c4
+            args: '--concurrency 1 4 --skip-route-checks'
+          - role: candidate
+            suite: routes
+            args: '--concurrency 1'
+          - role: candidate
+            suite: c2
+            args: '--concurrency 1 2 --skip-route-checks'
+          - role: candidate
+            suite: c4
+            args: '--concurrency 1 4 --skip-route-checks'
     env:
       OCR_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base_ref }}
     steps:
@@ -52,50 +75,111 @@ jobs:
         with:
           python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
       - run: uv venv
       - run: uv pip install -r requirements.lock
       - run: uv pip install -e '.[dev]' -c requirements.lock
       - name: Restore the checksum-pinned samples
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: samples_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: benchmark-data/samples
-          # No restore-keys: the fetch step fails on a file that does not match the manifest.
           key: ocr-samples-${{ hashFiles('benchmarks/public_samples.json', 'benchmarks/public_expansion_samples.json') }}
       - name: Fetch only the checksum-pinned public sample
         run: |
           uv run --no-sync python -m benchmarks.public_data fetch-samples
           uv run --no-sync python -m benchmarks.public_data fetch-samples --manifest benchmarks/public_expansion_samples.json
-      - name: Export baseline core and HTTP server
+      - name: Save the checksum-pinned samples
+        if: github.event_name == 'push' && matrix.role == 'candidate' && matrix.suite == 'routes' && steps.samples_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: benchmark-data/samples
+          key: ${{ steps.samples_cache.outputs.cache-primary-key }}
+      - name: Measure baseline (${{ matrix.suite }})
+        if: matrix.role == 'baseline'
         run: |
           resolved_ref=$(git rev-parse --verify --end-of-options "${OCR_BASE_REF}^{commit}")
           baseline_dir=$(mktemp -d "$RUNNER_TEMP/ocr-http-base.XXXXXX")
           git archive "$resolved_ref" core deploy | tar -x -C "$baseline_dir"
-          echo "OCR_BASE_CORE=$baseline_dir" >> "$GITHUB_ENV"
-      - name: Measure baseline using the same evaluator and inputs
+          uv run --no-sync python -m benchmarks.http_accuracy --source "$baseline_dir" ${{ matrix.args }} --output benchmark-data/ci/shard.json || test -s benchmark-data/ci/shard.json
+      - name: Measure candidate (${{ matrix.suite }})
+        if: matrix.role == 'candidate'
         run: |
-          uv run --no-sync python -m benchmarks.http_accuracy --source "$OCR_BASE_CORE" --output benchmark-data/ci/http-public-before.json || test -s benchmark-data/ci/http-public-before.json
-      - name: Gate public image, JPEG, PDF, API and latency regressions
-        run: |
-          uv run --no-sync python -m benchmarks.http_accuracy --baseline benchmark-data/ci/http-public-before.json --output benchmark-data/ci/http-public-after.json
-      - name: Publish score-only results
-        if: always()
+          uv run --no-sync python -m benchmarks.http_accuracy ${{ matrix.args }} --output benchmark-data/ci/shard.json || test -s benchmark-data/ci/shard.json
+      - name: Upload shard report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ocr-http-${{ matrix.role }}-${{ matrix.suite }}
+          path: benchmark-data/ci/shard.json
+          retention-days: 1
+
+  public-http:
+    name: public-http
+    needs: http-shard
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
+      - run: uv venv && uv pip install -r requirements.lock && uv pip install -e '.[dev]' -c requirements.lock
+      - name: Download shard reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ocr-http-*
+          path: benchmark-data/ci/shards
+      - name: Merge concurrency shards and gate regressions
         run: |
           uv run --no-sync python - <<'PY'
-          import json, os
-          from pathlib import Path
-          path = Path('benchmark-data/ci/http-public-after.json')
-          if path.exists():
-              r = json.loads(path.read_text())
-              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as output:
-                  output.write('### Public sample HTTP regression\n\n')
-                  output.write('Small fixed tuning corpus; includes publisher-generated specimens. This is not representative population accuracy or a deployed-worker SLA.\n\n')
-                  output.write(f"HTTP operational checks: {r['operationalPassed']}. Comparison: {r.get('comparison', {}).get('passed')}.\n\n")
-                  output.write('| Clients | Requests/s | Warm p95 | Exact fields |\n|---|---:|---:|---:|\n')
-                  for level, run in r['concurrency'].items():
-                      s = run['overall']
-                      output.write(f"| {level} | {run['requestsPerSecond']:.2f} | {s['p95Ms']:.0f} ms | {s['fieldMatches']}/{s['fieldExpectations']} |\n")
-                  losses = [{'profile': item['profile'], 'mode': item['mode'], 'losses': item['regressionsVsAutomatic']}
-                            for item in r['variantChecks'] if item['regressionsVsAutomatic']]
-                  output.write('\nInput-format losses: ' + json.dumps(losses) + '\n')
-                  output.write('\nComparison details: ' + json.dumps(r.get('comparison', {})) + '\n')
+          import json, os, pathlib
+          from benchmarks.http_accuracy import compare
+
+          root = pathlib.Path('benchmark-data/ci/shards')
+          def load_role(role):
+              routes = json.loads((root / f'ocr-http-{role}-routes' / 'shard.json').read_text())
+              c2 = json.loads((root / f'ocr-http-{role}-c2' / 'shard.json').read_text())
+              c4 = json.loads((root / f'ocr-http-{role}-c4' / 'shard.json').read_text())
+              merged = dict(routes)
+              merged['concurrency'] = {
+                  '1': routes['concurrency']['1'],
+                  '2': c2['concurrency']['2'],
+                  '4': c4['concurrency']['4'],
+              }
+              merged['operationalPassed'] = all(s['operationalPassed'] for s in (routes, c2, c4))
+              merged['runtimeIntegrity'] = {
+                  k: all(s['runtimeIntegrity'][k] for s in (routes, c2, c4))
+                  for k in routes['runtimeIntegrity']
+              }
+              return merged
+
+          before = load_role('baseline')
+          after = load_role('candidate')
+          # Keep provenance aligned across parallel shards of the same runner image; fail if key metadata differs.
+          for key in ('manifestSha256', 'evaluatorSha256', 'scorerSha256', 'modelSha256', 'python', 'cpuCount', 'packages', 'kycLanguages', 'serverConfig', 'clientConfig'):
+              if before['provenance'].get(key) != after['provenance'].get(key):
+                  raise SystemExit(f'incompatible HTTP provenance: {key}')
+          after['provenance']['platform'] = before['provenance']['platform']
+          comparison = compare(after, before)
+          after['comparison'] = comparison
+          pathlib.Path('benchmark-data/ci/http-public-after.json').write_text(json.dumps(after, indent=2) + '\n')
+
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as output:
+              output.write('### Public sample HTTP regression (6-shard parallel)\n\n')
+              output.write(f"HTTP operational checks: {after['operationalPassed']}. Comparison: {comparison.get('passed')}.\n\n")
+              output.write('| Clients | Requests/s | Warm p95 | Exact fields |\n|---|---:|---:|---:|\n')
+              for level, run in after['concurrency'].items():
+                  s = run['overall']
+                  output.write(f"| {level} | {run['requestsPerSecond']:.2f} | {s['p95Ms']:.0f} ms | {s['fieldMatches']}/{s['fieldExpectations']} |\n")
+              losses = [{'profile': item['profile'], 'mode': item['mode'], 'losses': item['regressionsVsAutomatic']}
+                        for item in after['variantChecks'] if item['regressionsVsAutomatic']]
+              output.write('\nInput-format losses: ' + json.dumps(losses) + '\n')
+              output.write('\nComparison details: ' + json.dumps(comparison) + '\n')
+          if not comparison['passed']:
+              print(json.dumps(comparison, indent=2))
+          raise SystemExit(0 if comparison['passed'] else 1)
           PY
