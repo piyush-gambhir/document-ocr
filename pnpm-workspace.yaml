@@ -1,0 +1,12 @@
+packages:
+  - web
+  - packages/*
+  - deploy/cloudflare
+
+# packages/passport-ocr has a postinstall that creates a Python environment for
+# people who install it from npm. The workspace does not need it: `make install`
+# sets up Python for development.
+ignoreScripts: true
+
+overrides:
+  postcss@>=8.0.0 <8.5.23: 8.5.23

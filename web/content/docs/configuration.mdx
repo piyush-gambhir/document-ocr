@@ -1,0 +1,30 @@
+---
+title: Configuration
+description: Environment variables for the server and the worker.
+---
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `API_TOKEN` | not set | Requires this bearer token on document and job endpoints |
+| `DOCUMENT_OCR_KYC_LANGS` | `en` | Languages to read, except on passports |
+| `DOCUMENT_OCR_RECOVERY_BUDGET_SECONDS` | `5` | Time for reading a poor passport image again. `0` turns it off, `off` removes the limit |
+
+## Languages
+
+Choose up to four of `en`, `latin`, `devanagari`, `ka` (Kannada), `ta` (Tamil) and `te` (Telugu):
+
+```bash
+DOCUMENT_OCR_KYC_LANGS=en,devanagari make dev
+```
+
+Each language makes scans slower and needs more memory. In Docker, set the list before you build the image, because the models are downloaded during the build. There is no model for Bengali.
+
+## Background jobs
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DOCUMENT_OCR_JOBS_DIR` | not set | Folder for the queue. Turns jobs on |
+| `DOCUMENT_OCR_JOB_KEY` | not set | Encryption key. Required for jobs |
+| `DOCUMENT_OCR_JOB_RETENTION_SECONDS` | `86400` | When jobs are deleted, from 60 to 604800 |
+| `DOCUMENT_OCR_WEBHOOK_URL` | not set | HTTPS address for notifications |
+| `DOCUMENT_OCR_WEBHOOK_SECRET` | not set | Signs notifications. At least 32 characters |

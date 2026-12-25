@@ -1,0 +1,22 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "---Start here---",
+    "index",
+    "quickstart",
+    "documents",
+    "---Guides---",
+    "results",
+    "multiple-pages",
+    "review-and-redact",
+    "background-jobs",
+    "---Reference---",
+    "node-package",
+    "api-reference",
+    "configuration",
+    "---Run it yourself---",
+    "deployment",
+    "privacy",
+    "accuracy"
+  ]
+}

@@ -1,0 +1,35 @@
+---
+title: Multiple pages
+description: Scan a front and back together, or many documents at once.
+---
+
+## One document, several pages
+
+Use `/scan/document` for the front and back of a card, or for all pages of a PDF. The pages must belong to the same document.
+
+```bash
+curl http://localhost:8000/scan/document \
+  -F images=@front.jpg \
+  -F images=@back.jpg
+```
+
+```ts
+const document = await ocr.scanDocument([frontImage, backImage])
+console.log(document.documentFields, document.conflicts)
+```
+
+The fields of all pages are combined. If two pages disagree, the value is listed in `conflicts` and the result is not a success. Nothing is chosen without telling you.
+
+## Many documents
+
+Use `/scan/batch` for separate documents. The results are in the same order as the files.
+
+```ts
+const batch = await ocr.scanBatch([firstImage, secondImage])
+```
+
+## Limits
+
+A request can have up to 10 files or pages with 10 MiB in total, and may take up to 60 seconds. If scans take longer than that, use [background jobs](/docs/background-jobs). Jobs have the same limits for files and size, so split larger sets into several requests.
+
+`/scan` and `/scan/batch` only read the first page of a PDF. Encrypted PDFs are rejected.

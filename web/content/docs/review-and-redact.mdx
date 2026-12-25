@@ -1,0 +1,31 @@
+---
+title: Review and redact
+description: Check results in the browser, and black out parts of an image.
+---
+
+## Review page
+
+Open `/review` on your server. Choose a file and select **Extract**. Select a value to see where it was read in the image.
+
+You can correct values and export them as JSON or CSV. The JSON export keeps the original values and lists your corrections separately.
+
+Corrections stay in the browser tab until you export them. If the server has an `API_TOKEN`, enter it on the page. The page itself can be opened without a token, but it cannot read documents without one.
+
+## Black out parts of an image
+
+1. Send the document to `POST /preview`. You get the straightened image.
+2. Choose areas in that image. A box is a list of four corner points.
+3. Send the original document and the boxes to `POST /redact`.
+
+```bash
+curl http://localhost:8000/redact \
+  -F image=@passport.png \
+  -F 'boxes=[[[490,249],[1024,249],[1024,295],[490,295]]]' \
+  -o redacted.png
+```
+
+The result is a new PNG without metadata or a hidden text layer. Your original file is not changed.
+
+<Callout type="warn">
+Only the boxes you send are blacked out. Look at the image before you share it.
+</Callout>
