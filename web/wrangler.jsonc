@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "document-ocr-web",
+  "compatibility_date": "2026-07-20",
+  "assets": {
+    "directory": "./.cloudflare/assets",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    {
+      "pattern": "projects.piyushgambhir.com/document-ocr*",
+      "zone_name": "piyushgambhir.com"
+    }
+  ]
+}

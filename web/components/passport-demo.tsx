@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { asset } from "@/lib/asset";
 
 type Box = [x: number, y: number, width: number, height: number];
 
@@ -124,7 +125,7 @@ export function PassportDemo() {
           className="block w-full border-b"
         >
           <image
-            href="/specimen-passport.png"
+            href={asset("/specimen-passport.png")}
             width="1640"
             height="1196"
             preserveAspectRatio="none"
