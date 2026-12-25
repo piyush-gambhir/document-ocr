@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const script = readFileSync(path.join(__dirname, '../../core/review.html'), 'utf8')
-  .match(/<script>([\s\S]*?)<\/script>/)[1];
+  .split('<script>')[1].split('</script>')[0];
 const EXPORTS = ['json', 'csv', 'redact'];
 const image = { ok: true, blob: async () => new Blob(['png']) };
 const scanned = name => ({
