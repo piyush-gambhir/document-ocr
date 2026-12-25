@@ -1,0 +1,53 @@
+---
+title: HTTP API
+description: Every endpoint of the server.
+---
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /scan` | Read one document |
+| `POST /scan/document` | Read several pages of one document |
+| `POST /scan/batch` | Read several documents |
+| `POST /preview` | Get the straightened image |
+| `POST /redact` | Black out parts of an image |
+| `POST /jobs` | Start a [background job](/docs/background-jobs) |
+| `GET /jobs/{id}` | Status and result of a job |
+| `DELETE /jobs/{id}` | Delete a job |
+| `GET /documents` | Supported documents and features of this server |
+| `GET /review` | [Review page](/docs/review-and-redact) |
+| `GET /health` | Whether the server is up |
+| `GET /ready` | `503` until the OCR models are loaded |
+
+## Send a document
+
+Send `multipart/form-data`. Images and PDFs can be up to 10 MB.
+
+| Field | Used by | Purpose |
+| --- | --- | --- |
+| `image` | `/scan`, `/preview`, `/redact` | One file |
+| `images` | `/scan/document`, `/scan/batch`, `/jobs` | Repeat for each file |
+| `document_type` | scans and jobs | Expected document |
+| `country` | scans and jobs | Expected country, for example `US` or `IND` |
+| `include_evidence` | scans and jobs | Return where each value was read |
+
+## Authentication
+
+If the server has an `API_TOKEN`, document and job endpoints need it:
+
+```http
+Authorization: Bearer YOUR_TOKEN
+```
+
+## Status codes
+
+| Code | Meaning |
+| --- | --- |
+| `200` | The document was read. For batches and groups, check `status` in the body |
+| `202` | The job was queued |
+| `400` | The file or an option is not valid, or the file is too large |
+| `401` | The token is missing or wrong |
+| `422` | The document could not be read completely. The body has the full result |
+| `503` | The server is still loading, or jobs are not turned on |
+| `504` | The scan took longer than 60 seconds |
+
+Scans on one server run one after another.

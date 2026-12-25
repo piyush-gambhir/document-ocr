@@ -1,0 +1,55 @@
+---
+title: Node.js package
+description: Options and methods of the npm package.
+---
+
+```ts
+import { DocumentOCR } from "document-ocr"
+```
+
+## Where scans run
+
+```ts
+// On this machine. This is the default.
+new DocumentOCR()
+
+// On your own server
+new DocumentOCR({
+  mode: "http",
+  endpoint: "https://ocr.example.com",
+  apiKey: process.env.API_TOKEN,
+})
+
+// On AWS Lambda
+new DocumentOCR({ mode: "lambda", functionName: "document-ocr" })
+```
+
+If you only use HTTP or Lambda, set `DOCUMENT_OCR_SKIP_PYTHON=1` when you install the package. Python is then not needed.
+
+## Options
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `mode` | `local` | `local`, `http` or `lambda` |
+| `endpoint` | none | Server address. Required for `http` |
+| `functionName` | none | Function name. Required for `lambda` |
+| `apiKey` | none | Bearer token for `http` |
+| `authHeaders` | none | Function that returns headers for each attempt, for tokens that expire |
+| `timeoutMs` | `30000` | Time limit for each attempt |
+| `retries` | `2` | Further attempts after a connection problem |
+
+## Methods
+
+| Method | Purpose |
+| --- | --- |
+| `scan(image, options)` | Read one document |
+| `scanDocument(images, options)` | Read several pages of one document |
+| `scanBatch(images, options)` | Read several documents |
+| `scanS3(object, options)` | Read a file from S3. Lambda only |
+| `documents()` | List supported documents |
+| `enqueueJob`, `job`, `deleteJob` | [Background jobs](/docs/background-jobs) |
+| `stop()` | Stop the local server |
+
+An image can be a `File`, `Blob`, `Buffer`, `ArrayBuffer`, Base64 string or HTTP address.
+
+Scan options are `documentType`, `country` and `includeEvidence`.

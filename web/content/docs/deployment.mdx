@@ -1,0 +1,71 @@
+---
+title: Deployment
+description: Run document-ocr on your server or in your cloud account.
+---
+
+The npm package can create a deployment folder for you:
+
+```bash
+DOCUMENT_OCR_SKIP_PYTHON=1 npx document-ocr init --target server --directory my-ocr
+cd my-ocr
+npx document-ocr doctor
+npx document-ocr deploy --dry-run
+npx document-ocr deploy
+```
+
+Targets are `server`, `cloudrun`, `lambda` and `cloudflare`. The dry run shows the command and changes nothing. You can also run the scripts from the repository, as shown below.
+
+## Your own server
+
+You need Docker Compose, a domain that points to the server, and open ports 80 and 443.
+
+```bash
+export DOMAIN=ocr.example.com
+export API_TOKEN="$(openssl rand -hex 32)"
+bash deploy/server/deploy.sh
+```
+
+Caddy gets the HTTPS certificate. The OCR container is only reachable through it.
+
+## Google Cloud Run
+
+```bash
+export GCP_PROJECT=your-project
+export GCP_REGION=asia-south1
+export GCP_INVOKER_MEMBER=serviceAccount:caller@your-project.iam.gserviceaccount.com
+bash deploy/cloudrun/deploy.sh
+```
+
+The service is private. Only the account in `GCP_INVOKER_MEMBER` can call it. It scales to zero when idle. Set `DOCUMENT_OCR_PROFILE=warm` to keep one instance running.
+
+## AWS Lambda
+
+```bash
+export AWS_REGION=ap-south-1
+export AWS_STACK_NAME=document-ocr
+bash deploy/lambda/deploy.sh
+```
+
+There is no public address. Call the function with IAM, or use `mode: "lambda"` in the npm package. A request can hold about 4.5 MiB of image data. For larger files, set `DOCUMENT_OCR_S3_BUCKET` and use `scanS3`.
+
+## Cloudflare Containers
+
+You need a paid Workers plan and Docker.
+
+```bash
+npm ci --prefix deploy/cloudflare --ignore-scripts
+cd deploy/cloudflare
+npx wrangler login
+npx wrangler secret put API_TOKEN
+npm run deploy
+```
+
+The container has no access to the internet.
+
+## Before you use it
+
+1. Check that `/ready` answers with 200.
+2. Scan the specimen passport.
+3. Check that a request without a token is rejected.
+
+There are also Terraform templates. See the [hosting guide](https://github.com/piyush-gambhir/document-ocr/blob/main/HOSTING.md) in the repository for those and for all settings.

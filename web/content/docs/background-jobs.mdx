@@ -1,0 +1,41 @@
+---
+title: Background jobs
+description: Queue longer work on your own server.
+---
+
+Jobs are for work that takes longer than one request allows. They need a server with a permanent disk, so they are not available on Cloud Run, Lambda or Cloudflare.
+
+## Turn them on
+
+```bash
+export DOCUMENT_OCR_JOBS_DIR=/var/lib/document-ocr
+export DOCUMENT_OCR_JOB_KEY="$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+python -m core.jobs worker
+```
+
+The worker is a separate process. Give the API and the worker the same values.
+
+<Callout type="warn">
+Keep the key somewhere safe. Documents and results are encrypted with it, and cannot be read without it.
+</Callout>
+
+## Use them
+
+```ts
+const queued = await ocr.enqueueJob([frontImage, backImage], { grouped: true })
+const job = await ocr.job(queued.id)
+
+if (job.status === "succeeded") console.log(job.result)
+
+await ocr.deleteJob(queued.id)
+```
+
+`status` is `queued`, `running`, `succeeded` or `failed`. `succeeded` means the job ran. Check the result inside it to see whether the document could be read.
+
+Jobs are deleted after 24 hours. Change this with `DOCUMENT_OCR_JOB_RETENTION_SECONDS`, up to seven days.
+
+## Get a notification
+
+Set `DOCUMENT_OCR_WEBHOOK_URL` and `DOCUMENT_OCR_WEBHOOK_SECRET` on the server, then add `notify: true` to a job. The message has the job ID and status, but no document data.
+
+To check it, compute the HMAC-SHA256 of the timestamp header, a dot and the body, and compare it with `X-Document-OCR-Signature`. The same message can arrive twice, so ignore an `X-Document-OCR-Event` you have already seen.

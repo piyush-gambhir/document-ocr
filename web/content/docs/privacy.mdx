@@ -1,0 +1,28 @@
+---
+title: Privacy
+description: What happens to documents, and what you are responsible for.
+---
+
+## On your own machine
+
+In local mode, documents are processed on the machine where the package runs. There is no analytics or telemetry, and documents are not stored. During setup, the OCR models are downloaded. No document is sent with that download.
+
+## On a server
+
+HTTP and Lambda modes send documents to a server that you choose. The server does not store documents or results, unless you turn on [background jobs](/docs/background-jobs). Jobs are encrypted and deleted after a set time.
+
+The server logs request IDs, status, page type, confidence, time and error codes. It does not log document contents.
+
+## Your part
+
+If you run a server for others, you need to:
+
+- have a legal basis and the consent of the people in the documents
+- check who is calling, for every request
+- use HTTPS, and encrypt what you store
+- keep documents and results out of your own logs
+- delete data soon, and limit who can see it
+
+## When you ask for help
+
+Never put real identity documents in an issue, a pull request or a test. Use a made-up document with a clear "SPECIMEN" mark. Report security problems [in private](https://github.com/piyush-gambhir/document-ocr/security/policy).

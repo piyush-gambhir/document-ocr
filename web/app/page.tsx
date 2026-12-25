@@ -1,0 +1,232 @@
+import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc";
+import Image from "next/image";
+import Link from "next/link";
+
+import { CodeTabs } from "@/components/code-tabs";
+import { PassportDemo } from "@/components/passport-demo";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { DOCUMENT_GROUPS } from "@/lib/documents";
+
+const NODE = `import { DocumentOCR } from "document-ocr"
+
+const ocr = new DocumentOCR()
+const result = await ocr.scan(imageBuffer)
+
+if (result.status === "success" && result.documentType === "passport") {
+  console.log(result.fields.passportNumber, result.mrzValid)
+}
+
+await ocr.stop()`;
+
+const PYTHON = `from core.pipeline import scan
+
+result = scan("passport.png", include_evidence=True).to_dict()
+
+print(result["documentType"])     # "passport"
+print(result["fields"]["surname"])
+print(result["fieldEvidence"])    # where each value was read`;
+
+const HTTP = `curl http://localhost:8000/scan \\
+  -F image=@passport.png \\
+  -F include_evidence=true`;
+
+const TARGETS = [
+  [
+    "Your computer",
+    "The npm package starts a local server for you. Documents stay on the machine.",
+  ],
+  [
+    "Your server",
+    "Docker Compose with HTTPS from Caddy, and optional queued jobs.",
+  ],
+  ["Google Cloud Run", "Private by default. Scales to zero when idle."],
+  [
+    "AWS Lambda",
+    "Called with IAM. Can read documents from a private S3 bucket.",
+  ],
+  [
+    "Cloudflare Containers",
+    "A Worker checks the token before a container starts.",
+  ],
+];
+
+export default function HomePage() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="flex-1">
+        <section className="sky">
+          <div className="site-container grid items-center gap-14 pt-14 pb-20 sm:pt-20 sm:pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
+            <div>
+              <h1 className="display-1">Turn ID documents into data</h1>
+              <p className="lead mt-5 max-w-md">
+                Give it a photo, a scan or a PDF. It runs on your own machine
+                and returns names, numbers and dates as JSON, with the place
+                each value came from.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href="/docs/quickstart" className="btn btn-primary">
+                  Get started
+                </Link>
+                <Link href="/docs/api-reference" className="btn btn-secondary">
+                  API reference
+                </Link>
+              </div>
+            </div>
+            <PassportDemo />
+          </div>
+        </section>
+
+        <section id="documents" className="border-t">
+          <div className="site-container site-section">
+            <div className="max-w-2xl">
+              <h2 className="display-2">Sixteen documents, detected for you</h2>
+              <p className="lead mt-4">
+                You can also pass a country or document type, and the scan fails
+                if the page is something else.
+              </p>
+            </div>
+            <div className="mt-12">
+              {DOCUMENT_GROUPS.map((group) => (
+                <div
+                  key={group.title}
+                  className="grid gap-x-10 border-t pt-5 pb-10 last:pb-0 lg:grid-cols-[12rem_minmax(0,1fr)]"
+                >
+                  <h3 className="display-3 pb-3">{group.title}</h3>
+                  <ul>
+                    {group.documents.map((document) => (
+                      <li
+                        key={document.name}
+                        className="grid gap-x-8 gap-y-1 border-t py-4 text-[0.9375rem] first:border-t-0 first:pt-0 md:grid-cols-[13rem_minmax(0,1fr)_10rem]"
+                      >
+                        <p className="font-medium">
+                          {document.name}
+                          {document.experimental ? (
+                            <span className="block text-sm font-normal text-muted-foreground">
+                              Experimental
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="text-muted-foreground">
+                          {document.fields}
+                        </p>
+                        <p className="text-sm text-muted-foreground md:text-right">
+                          {document.check === "None"
+                            ? "No check"
+                            : document.check}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="review" className="border-t">
+          <div className="site-container site-section">
+            <div className="max-w-2xl">
+              <h2 className="display-2">Let a person check the result</h2>
+              <p className="lead mt-4">
+                The server includes a review page. It shows every value next to
+                the part of the image it came from. Correct a value, black out
+                what you do not want to share, then export.
+              </p>
+            </div>
+            <div className="frame mt-12">
+              <Image
+                src="/review-ui.png"
+                alt="Review page with the specimen passport on the left and its editable values on the right"
+                width={1400}
+                height={876}
+                className="h-auto w-full"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="border-t">
+          <div className="site-container site-section grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
+            <div>
+              <h2 className="display-2">Call it from your code</h2>
+              <p className="lead mt-4">
+                Use the npm package, the Python function or plain HTTP. All
+                three run the same pipeline and return the same result.
+              </p>
+              <Link
+                href="/docs/results"
+                className="text-link mt-6 inline-block"
+              >
+                Understand the result
+              </Link>
+            </div>
+            <CodeTabs
+              tabs={[
+                {
+                  label: "Node.js",
+                  content: <ServerCodeBlock lang="ts" code={NODE} />,
+                },
+                {
+                  label: "Python",
+                  content: <ServerCodeBlock lang="python" code={PYTHON} />,
+                },
+                {
+                  label: "HTTP",
+                  content: <ServerCodeBlock lang="bash" code={HTTP} />,
+                },
+              ]}
+            />
+          </div>
+        </section>
+
+        <section id="deploy" className="border-t">
+          <div className="site-container site-section grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
+            <div>
+              <h2 className="display-2">Run it where your documents are</h2>
+              <Link
+                href="/docs/deployment"
+                className="text-link mt-6 inline-block"
+              >
+                Deployment guide
+              </Link>
+            </div>
+            <dl>
+              {TARGETS.map(([name, detail]) => (
+                <div
+                  key={name}
+                  className="grid gap-x-6 gap-y-1 border-t py-4 text-[0.9375rem] sm:grid-cols-[12rem_1fr]"
+                >
+                  <dt className="font-medium">{name}</dt>
+                  <dd className="text-muted-foreground">{detail}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        <section className="border-t">
+          <div className="site-container site-section grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
+            <h2 className="display-2">
+              It reads documents. It does not verify them.
+            </h2>
+            <div className="space-y-4 leading-relaxed text-muted-foreground">
+              <p>
+                A passed check digit means a number was read correctly. It does
+                not mean the document is real or belongs to the person who sent
+                it. This tool does not detect fraud, and does not meet KYC rules
+                on its own.
+              </p>
+              <p>
+                It is beta software. Accuracy on real Indian documents has not
+                been measured yet, so test it with your own documents first.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

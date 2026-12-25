@@ -394,6 +394,20 @@ remain unmeasured.** Missing dataset samples remain explicit coverage gaps.
 [Historical OCR results](benchmarks/PUBLIC_BASELINE.md) and
 [passport recovery comparisons](benchmarks/MRZ_RECOVERY_FOLLOWUP.md) remain available.
 
+## Website and docs
+
+The website lives in [`web`](web) (Next.js and Fumadocs; docs pages are in `web/content/docs`). It is part of a pnpm
+workspace with the npm package and the Cloudflare deployment, run by Turborepo:
+
+```bash
+pnpm install
+pnpm dev          # website on http://localhost:3000
+pnpm typecheck
+pnpm lint
+pnpm test         # JavaScript packages; use pnpm test:py for Python
+pnpm build
+```
+
 ## Privacy and security
 
 Local Python and npm-local modes process documents on the same machine and do

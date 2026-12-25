@@ -1,0 +1,29 @@
+---
+title: Supported documents
+description: What can be read, and which values are checked.
+---
+
+The document type is detected for you. A running server lists its documents and required fields at `GET /documents`.
+
+<DocumentTable />
+
+"Check" is a test that works without a connection, such as a checksum. It shows that a number was probably read correctly. It says nothing about whether the document is genuine.
+
+"Experimental" means the reader works on test data, but its accuracy on real documents has not been measured.
+
+## Give a hint
+
+If you know what to expect, say so:
+
+```bash
+curl http://localhost:8000/scan \
+  -F image=@card.png \
+  -F document_type=us_state_id \
+  -F country=US
+```
+
+A hint limits what the scan looks for. If the page is a different document, the scan fails instead of guessing.
+
+## Not supported
+
+Bank statements, utility bills, payslips, cheques and Indian business records cannot be read. A page with an unknown document gets the type `unknown`.

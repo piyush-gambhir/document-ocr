@@ -1,0 +1,169 @@
+/* Marketing pages: neutral surfaces, one accent, the product as the picture. */
+@layer components {
+  .display-1 {
+    font-size: clamp(2.25rem, 4.4vw, 3.375rem);
+    line-height: 1.08;
+    letter-spacing: -0.042em;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  .display-2 {
+    font-size: clamp(1.75rem, 3.4vw, 2.625rem);
+    line-height: 1.12;
+    letter-spacing: -0.036em;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  .display-3 {
+    font-size: 1rem;
+    line-height: 1.4;
+    letter-spacing: -0.012em;
+    font-weight: 500;
+  }
+
+  .lead {
+    font-size: 1.125rem;
+    line-height: 1.6;
+    letter-spacing: -0.008em;
+    color: var(--muted-foreground);
+    text-wrap: pretty;
+  }
+
+  /* A soft sky behind the first screen, reaching up under the header. */
+  .sky {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .sky::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -4rem 0 auto;
+    height: min(58rem, 100%);
+    background: url('../public/sky.jpg') center / cover;
+    mask-image: linear-gradient(#000 45%, transparent);
+  }
+
+  /* Same clouds at night: lightness flips, the hue stays. */
+  .dark .sky::before {
+    filter: invert(1) hue-rotate(180deg) saturate(1.4);
+    opacity: 0.75;
+  }
+
+  .sky .frame {
+    border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    box-shadow:
+      0 0 0 6px color-mix(in oklab, var(--surface-2) 45%, transparent),
+      0 32px 64px -32px rgb(0 0 0 / 0.22);
+  }
+
+  .dark .sky .frame {
+    box-shadow: 0 0 0 6px rgb(255 255 255 / 0.04);
+  }
+
+  /* A flat stage for a small piece of product. */
+  .tile {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: var(--surface-3);
+  }
+
+  .tile-card {
+    border-radius: 0.625rem;
+    background: var(--surface-2);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--foreground) 7%, transparent),
+      0 8px 24px -12px rgb(0 0 0 / 0.18);
+  }
+
+  /* A product window. */
+  .frame {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
+    background: var(--surface-2);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.03),
+      0 24px 48px -24px rgb(0 0 0 / 0.12);
+  }
+
+  .dark .frame {
+    box-shadow: none;
+  }
+
+  .segment {
+    height: 2.25rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    border-radius: 999px;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    transition: color 120ms, background-color 120ms;
+  }
+
+  .segment:hover {
+    color: var(--foreground);
+  }
+
+  .segment[aria-pressed='true'] {
+    background: var(--surface-3);
+    color: var(--foreground);
+  }
+
+  .segment:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+  }
+
+  .text-link {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color 120ms;
+  }
+
+  .text-link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Unlayered so it wins over the docs theme's code block styles. */
+.landing-code figure {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.landing-code pre {
+  font-size: 0.8125rem;
+  line-height: 1.75;
+}
+
+#nd-page h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+
+#nd-page :where(h2, h3) {
+  letter-spacing: -0.022em;
+}
+
+#nd-sidebar a[data-active='true'] {
+  background: var(--surface-3);
+  color: var(--foreground);
+  font-weight: 500;
+}
