@@ -6,6 +6,7 @@ claim that a PDF is authentic or that its hidden text matches its visible ink.
 """
 from __future__ import annotations
 
+import ctypes
 from dataclasses import dataclass
 from pathlib import Path
 import threading
@@ -89,13 +90,50 @@ def pdf_pages(data: bytes, *, first_only: bool = False) -> list[InputPage]:
             doc.close()
 
 
+def _native_chars(textpage, count: int) -> list[str]:
+    """Return textpage.get_text_range(index, 1) for every index, read in bulk.
+
+    Characters PDFium leaves out of its text have no text index and read as ''.
+    """
+    import pypdfium2.raw as pdfium_c
+
+    handle, text_index = textpage.raw, pdfium_c.FPDFText_GetTextIndexFromCharIndex
+    positions = [text_index(handle, index) for index in range(count)]
+    present = [index for index, position in enumerate(positions) if position >= 0]
+    if not present:
+        return [''] * count
+    first, last = present[0], present[-1]
+    start = positions[first]
+    text = textpage.get_text_range(first, last - first + 1)
+    if len(text) == positions[last] - start + 1:
+        return [text[position - start] if position >= 0 else '' for position in positions]
+    # PDFium drops characters outside the BMP and lone surrogates do not decode,
+    # so the bulk text no longer lines up with its indices. Read one at a time.
+    return [textpage.get_text_range(index, 1) for index in range(count)]
+
+
 def _native_regions(textpage, converter, width: int, height: int) -> list[TextRegion]:
     from .preprocessor import ImageQualityError
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as pdfium_c
+
     count = textpage.count_chars()
     if count > MAX_TEXT_CHARS:
         raise ImageQualityError('PDF_TEXT_TOO_LARGE')
     regions, chars, boxes = [], [], []
     line_top = line_bottom = None
+    # The pypdfium2 wrappers allocate their out-parameters on every call, which
+    # dominates dense pages, so the per-character calls share these instead.
+    textpage_raw, page_raw, pos_args = textpage.raw, converter.page.raw, converter.pos_args
+    left, bottom, right, top = (ctypes.c_double() for _ in range(4))
+    left_ref, bottom_ref, right_ref, top_ref = map(ctypes.byref, (left, bottom, right, top))
+    device_x, device_y = ctypes.c_int(), ctypes.c_int()
+    x_ref, y_ref = ctypes.byref(device_x), ctypes.byref(device_y)
+
+    def to_bitmap(x, y):
+        if not pdfium_c.FPDF_PageToDevice(page_raw, *pos_args, x, y, x_ref, y_ref):
+            raise pdfium.PdfiumError('Failed to translate to bitmap coordinates.')
+        return device_x.value, device_y.value
 
     def flush():
         nonlocal line_top, line_bottom
@@ -108,21 +146,21 @@ def _native_regions(textpage, converter, width: int, height: int) -> list[TextRe
         boxes.clear()
         line_top = line_bottom = None
 
-    for index in range(count):
-        char = textpage.get_text_range(index, 1)
+    for index, char in enumerate(_native_chars(textpage, count)):
         if not char or char in '\r\n':
             flush()
             continue
         if char.isspace():
             chars.append(' ')
             continue
-        left, bottom, right, top = textpage.get_charbox(index)
-
-
-        corners = [converter.to_bitmap(x, y) for x, y in
-                   ((left, bottom), (right, bottom), (right, top), (left, top))]
-        box = [max(0, min(p[0] for p in corners)), max(0, min(p[1] for p in corners)),
-               min(width, max(p[0] for p in corners)), min(height, max(p[1] for p in corners))]
+        if not pdfium_c.FPDFText_GetCharBox(textpage_raw, index, left_ref, right_ref, bottom_ref, top_ref):
+            raise pdfium.PdfiumError('Failed to get charbox.')
+        # Page rotation is a multiple of 90 degrees, so each bitmap axis depends
+        # on one page axis only and two opposite corners bound the box.
+        xa, ya = to_bitmap(left.value, bottom.value)
+        xb, yb = to_bitmap(right.value, top.value)
+        box = [max(0, min(xa, xb)), max(0, min(ya, yb)),
+               min(width, max(xa, xb)), min(height, max(ya, yb))]
         if box[0] >= box[2] or box[1] >= box[3]:
             continue
         if boxes and (box[1] > line_bottom+3 or box[3] < line_top-3 or box[0] < boxes[-1][0]-5):

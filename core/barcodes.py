@@ -25,6 +25,19 @@ def barcode_decoder_available() -> bool:
     return importlib.util.find_spec("zxingcpp") is not None
 
 
+def _channel_mean(image: np.ndarray) -> np.ndarray:
+    """Average the channels, rounding down."""
+    if image.dtype != np.uint8 or image.shape[2] != 3:
+        return np.mean(image, axis=2).astype(np.uint8)
+    # Same result without a float64 copy of the page: a non-integer third is at
+    # least 1/3 from the next integer, so truncating the float is floor division.
+    total = image[:, :, 0].astype(np.uint16)
+    total += image[:, :, 1]
+    total += image[:, :, 2]
+    total //= 3
+    return total.astype(np.uint8)
+
+
 def decode_barcodes(image: np.ndarray) -> list[BarcodeResult]:
     """Decode PDF417/other barcodes locally; an optional missing backend yields []."""
     if not barcode_decoder_available():
@@ -34,7 +47,7 @@ def decode_barcodes(image: np.ndarray) -> list[BarcodeResult]:
 
 
     if image.ndim == 3:
-        image = np.mean(image[:, :, :3], axis=2).astype(np.uint8)
+        image = _channel_mean(image[:, :, :3])
     results = []
     for barcode in zxingcpp.read_barcodes(np.ascontiguousarray(image)):
         if not barcode.valid:
