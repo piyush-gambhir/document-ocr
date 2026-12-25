@@ -106,10 +106,15 @@ Lambda mode uses IAM-authenticated direct invocation through the AWS SDK.
 | `mode` | `local \| http \| lambda` | `local` | Invocation mode |
 | `endpoint` | `string` | — | Required in HTTP mode |
 | `functionName` | `string` | — | Required in Lambda mode |
-| `timeoutMs` | `number` | `30000` | Per-attempt timeout |
+| `timeoutMs` | `number` | `65000` for scans, `30000` for other calls | Per-attempt timeout. A value you set applies to every call |
 | `retries` | `number` | `2` | Retry count |
 | `apiKey` | `string` | — | Bearer token for HTTP mode |
 | `authHeaders` | `(url, signal) => HeadersInit \| Promise<HeadersInit>` | — | Per-attempt HTTP credentials |
+
+The server stops a scan after 60 seconds, including time spent queueing, and
+answers `504 SCAN_TIMEOUT`. The scan default is just above that limit. That
+answer is not retried unless you set `timeoutMs` or `retries`; other transient
+failures are.
 
 Accepted image inputs are `File`, `Blob`, `Buffer`, `ArrayBuffer`, base64
 strings, and HTTP(S) URLs.
