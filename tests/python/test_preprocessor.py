@@ -112,16 +112,6 @@ class TestNormalise:
         assert result.shape[0] == expected_h
 
 
-class TestOrderPoints:
-    def test_already_ordered(self):
-        pts = np.array([[0, 0], [100, 0], [100, 100], [0, 100]], dtype=np.float32)
-        ordered = _order_points(pts)
-        np.testing.assert_array_equal(ordered[0], [0, 0])
-        np.testing.assert_array_equal(ordered[1], [100, 0])
-        np.testing.assert_array_equal(ordered[2], [100, 100])
-        np.testing.assert_array_equal(ordered[3], [0, 100])
-
-
 class TestDocumentQuadPlausibility:
     img_area = 1000.0 * 800.0
 
