@@ -40,7 +40,9 @@ concurrency:
 
 jobs:
   public-http:
-    runs-on: ubuntu-24.04-arm
+    # Run ONNX Runtime (PP-OCR) on x64 (AVX2/VNNI) while keeping baseline and
+    # candidate measurements on the exact same runner for fair latency gating.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       OCR_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base_ref }}
@@ -52,11 +54,14 @@ jobs:
         with:
           python-version: '3.14'
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          enable-cache: true
       - run: uv venv
       - run: uv pip install -r requirements.lock
       - run: uv pip install -e '.[dev]' -c requirements.lock
       - name: Restore the checksum-pinned samples
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: samples_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: benchmark-data/samples
           # No restore-keys: the fetch step fails on a file that does not match the manifest.
@@ -65,6 +70,12 @@ jobs:
         run: |
           uv run --no-sync python -m benchmarks.public_data fetch-samples
           uv run --no-sync python -m benchmarks.public_data fetch-samples --manifest benchmarks/public_expansion_samples.json
+      - name: Save the checksum-pinned samples
+        if: github.event_name == 'push' && steps.samples_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: benchmark-data/samples
+          key: ${{ steps.samples_cache.outputs.cache-primary-key }}
       - name: Export baseline core and HTTP server
         run: |
           resolved_ref=$(git rev-parse --verify --end-of-options "${OCR_BASE_REF}^{commit}")
