@@ -2,7 +2,7 @@
 import pytest
 
 import core.cpu_quota as cpu_quota_module
-import core.ocr_engine as ocr_engine
+from core import ocr_engine
 from core.cpu_quota import _physical_cores, cpu_quota, quota_threads
 
 THREADS_KEY = 'EngineConfig.onnxruntime.intra_op_num_threads'
