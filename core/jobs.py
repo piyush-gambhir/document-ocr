@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import signal
 import sqlite3
+import threading
 import time
 import uuid
 
@@ -87,14 +88,16 @@ class JobStore:
         payload = self._encrypt({'images': [base64.b64encode(i).decode() for i in images],
                                  'options': options, 'grouped': grouped})
         now, identifier = time.time(), str(uuid.uuid4())
+        expires_at = now + self.retention
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('DELETE FROM jobs WHERE expires <= ?', (now,))
             if db.execute('SELECT count(*) FROM jobs').fetchone()[0] >= MAX_JOBS:
                 raise ValueError('JOB_QUEUE_FULL')
             db.execute('INSERT INTO jobs (id,status,created,expires,payload,notify) VALUES (?,?,?,?,?,?)',
-                       (identifier, 'queued', now, now + self.retention, payload, int(notify)))
-        return self.get(identifier)
+                       (identifier, 'queued', now, expires_at, payload, int(notify)))
+        return {'id': identifier, 'status': 'queued', 'createdAt': now,
+                'expiresAt': expires_at, 'attempts': 0, 'error': None}
 
     def get(self, identifier: str) -> dict | None:
         with self.connection() as db:
@@ -113,15 +116,19 @@ class JobStore:
 
     def claim(self):
         now = time.time()
+        token = str(uuid.uuid4())
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('DELETE FROM jobs WHERE expires<=?', (now,))
             db.execute("UPDATE jobs SET status='failed',error='WORKER_RETRIES_EXHAUSTED',payload=? WHERE status='running' AND lease_until<=? AND attempts>=?", (b'', now, MAX_ATTEMPTS))
-            row = db.execute("SELECT * FROM jobs WHERE (status='queued' OR (status='running' AND lease_until<=?)) AND attempts<? ORDER BY created LIMIT 1", (now, MAX_ATTEMPTS)).fetchone()
+            row = db.execute(
+                "UPDATE jobs SET status='running',attempts=attempts+1,lease_until=?,lease_token=? "
+                "WHERE id=(SELECT id FROM jobs WHERE (status='queued' OR (status='running' AND lease_until<=?)) AND attempts<? ORDER BY created LIMIT 1) "
+                "RETURNING id,payload",
+                (now + LEASE_SECONDS, token, now, MAX_ATTEMPTS),
+            ).fetchone()
             if row is None:
                 return None
-            token = str(uuid.uuid4())
-            db.execute("UPDATE jobs SET status='running',attempts=attempts+1,lease_until=?,lease_token=? WHERE id=?", (now+LEASE_SECONDS, token, row['id']))
         return row['id'], token, row['payload']
 
     def finish(self, identifier: str, token: str, result=None, *, error: str | None = None):
@@ -158,12 +165,14 @@ class JobStore:
         now = time.time()
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute("SELECT id,status FROM jobs WHERE notify=1 AND notified=0 AND notification_attempts<6 AND notify_after<=? AND expires>? AND status IN ('succeeded','failed') ORDER BY created LIMIT 1", (now, now)).fetchone()
+            row = db.execute(
+                "UPDATE jobs SET notification_attempts=notification_attempts+1,notify_after=? "
+                "WHERE id=(SELECT id FROM jobs WHERE notify=1 AND notified=0 AND notification_attempts<6 AND notify_after<=? AND expires>? AND status IN ('succeeded','failed') ORDER BY created LIMIT 1) "
+                "RETURNING id,status",
+                (now + 300, now, now),
+            ).fetchone()
             if row is None:
                 return False
-
-
-            db.execute('UPDATE jobs SET notification_attempts=notification_attempts+1,notify_after=? WHERE id=?', (now+300, row['id']))
         url, secret = config
         body = json.dumps({'id': row['id'], 'status': row['status']}, separators=(',', ':')).encode()
         timestamp = str(int(now))
@@ -196,13 +205,25 @@ def webhook_configuration():
     return url, secret
 
 
+_store_lock = threading.Lock()
+_store_cache: dict[tuple[str, str, int], JobStore] = {}
+
+
 def configured_store() -> JobStore | None:
     directory, key = os.getenv('DOCUMENT_OCR_JOBS_DIR'), os.getenv('DOCUMENT_OCR_JOB_KEY')
     if not directory:
         return None
     if not key:
         raise ValueError('MISSING_DOCUMENT_OCR_JOB_KEY')
-    return JobStore(directory, key, retention_seconds=int(os.getenv('DOCUMENT_OCR_JOB_RETENTION_SECONDS', '86400')))
+    retention = int(os.getenv('DOCUMENT_OCR_JOB_RETENTION_SECONDS', '86400'))
+    cache_key = (str(Path(directory).resolve()), key, retention)
+    with _store_lock:
+        cached = _store_cache.get(cache_key)
+        if cached is not None and cached.path.exists():
+            return cached
+        store = JobStore(directory, key, retention_seconds=retention)
+        _store_cache[cache_key] = store
+        return store
 
 
 def main():
