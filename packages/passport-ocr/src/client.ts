@@ -8,13 +8,18 @@ import { HttpError, InputValidationError } from './errors'
 import { getLocalServer } from './local-server'
 
 const MAX_LAMBDA_PAYLOAD_BYTES = 6 * 1024 * 1024
+const DEFAULT_TIMEOUT_MS = 30_000
+// Just above the server's own 60 s scan limit (SCAN_TIMEOUT_SECONDS), so its answer arrives before we give up.
+const DEFAULT_SCAN_TIMEOUT_MS = 65_000
 
 export class DocumentOCR {
   private mode: 'local' | 'http' | 'lambda'
   private endpoint?: string
   private functionName?: string
   private timeoutMs: number
+  private scanTimeoutMs: number
   private retries: number
+  private retryScanTimeout: boolean
   private apiKey?: string
   private authHeaders?: DocumentOCROptions['authHeaders']
 
@@ -22,8 +27,10 @@ export class DocumentOCR {
     this.mode = options.mode ?? 'local'
     this.endpoint = options.endpoint
     this.functionName = options.functionName
-    this.timeoutMs = options.timeoutMs ?? 30000
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    this.scanTimeoutMs = options.timeoutMs ?? DEFAULT_SCAN_TIMEOUT_MS
     this.retries = options.retries ?? 2
+    this.retryScanTimeout = options.timeoutMs !== undefined || options.retries !== undefined
     this.apiKey = options.apiKey
     this.authHeaders = options.authHeaders
     validateRetryOptions({ retries: this.retries, timeoutMs: this.timeoutMs })
@@ -37,7 +44,7 @@ export class DocumentOCR {
 
   async scan(image: ImageInput, options: ScanOptions = {}): Promise<DocumentScanResult> {
     const parameters = scanParameters(options)
-    return this.retry(async (signal) => {
+    return this.retryScan(async (signal) => {
       if (this.mode === 'lambda') {
         const base64 = await normalizeToBase64(image, signal)
         return this.invokeLambda({ image_base64: base64, ...parameters }, signal)
@@ -62,7 +69,7 @@ export class DocumentOCR {
     this.requireHttp(path === '/scan/batch' ? 'scanBatch' : 'scanDocument')
     if (!Array.isArray(images) || images.length === 0) throw new InputValidationError('scanBatch requires at least one image')
     const parameters = scanParameters(options)
-    return this.retry(async (signal) => {
+    return this.retryScan(async (signal) => {
       const form = new FormData()
       for (const [index, image] of images.entries()) {
         form.append('images', await normalizeToBlob(image, signal), `document-${index}`)
@@ -146,7 +153,7 @@ export class DocumentOCR {
     }
     const parameters = scanParameters(options)
     const s3 = { bucket: image.bucket, key: image.key, ...(image.versionId === undefined ? {} : { version_id: image.versionId }) }
-    return this.retry((signal) => this.invokeLambda({ s3, ...parameters }, signal))
+    return this.retryScan((signal) => this.invokeLambda({ s3, ...parameters }, signal))
   }
 
   async stop(): Promise<void> {
@@ -159,6 +166,12 @@ export class DocumentOCR {
 
   private retry<T>(operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
     return withRetry(operation, { retries: this.retries, timeoutMs: this.timeoutMs })
+  }
+
+  private retryScan<T>(operation: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    return withRetry(operation, {
+      retries: this.retries, timeoutMs: this.scanTimeoutMs, retryScanTimeout: this.retryScanTimeout,
+    })
   }
 
   private async request(path: string, signal: AbortSignal, init: RequestInit = {}): Promise<{ status: number, data: unknown }> {
