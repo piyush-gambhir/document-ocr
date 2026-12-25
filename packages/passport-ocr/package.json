@@ -48,18 +48,16 @@
     "sync-python": "bash scripts/sync-python.sh",
     "build": "bash scripts/sync-python.sh && node scripts/sync-hosting.mjs && tsup",
     "dev": "tsup --watch",
-    "typecheck": "node node_modules/@typescript/native/bin/tsc --noEmit",
-    "test": "vitest run ../../tests/typescript",
-    "typecheck:compat": "node node_modules/typescript/bin/tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run ../../tests/typescript"
   },
   "optionalDependencies": {
     "@aws-sdk/client-lambda": "^3.1197.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@typescript/native": "npm:typescript@^7.1.2",
     "tsup": "^9.0.0",
-    "typescript": "~6.0.3",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "engines": {
