@@ -49,7 +49,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run typecheck:compat
       - run: npm test
-      - run: node --test ../../tests/javascript/review.test.cjs
+      - run: node --test ../../tests/javascript/*.test.cjs
       - run: npm run build
       - run: npm pack --dry-run
 
