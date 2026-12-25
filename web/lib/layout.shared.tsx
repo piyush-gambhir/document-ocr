@@ -7,6 +7,12 @@ export function baseOptions(): BaseLayoutProps {
   return {
     nav: { title: <Wordmark /> },
     githubUrl: site.repository,
-    links: [{ text: site.action.label, url: site.action.href }],
+    links: [
+      {
+        text: "Report a problem",
+        url: `${site.repository}/issues`,
+        external: true,
+      },
+    ],
   };
 }

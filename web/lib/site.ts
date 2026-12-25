@@ -1,6 +1,7 @@
 const repository = "https://github.com/piyush-gambhir/document-ocr";
 
 export const site = {
+  url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   name: "document-ocr",
   repository,
   footnote: "Open source under the MIT license. Beta software.",
