@@ -43,9 +43,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26.15.1'
-          cache: npm
-          cache-dependency-path: packages/passport-ocr/package-lock.json
-      - run: npm ci
+      - name: Restore npm cache
+        id: npm_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-passport-ocr-${{ hashFiles('packages/passport-ocr/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-npm-passport-ocr-
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Save npm cache
+        if: github.event_name == 'push' && steps.npm_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ steps.npm_cache.outputs.cache-primary-key }}
       - run: npm run typecheck
       - run: npm run typecheck:compat
       - run: npm test
@@ -64,9 +76,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26.15.1'
-          cache: npm
-          cache-dependency-path: deploy/cloudflare/package-lock.json
-      - run: npm ci
+      - name: Restore npm cache
+        id: npm_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-cloudflare-${{ hashFiles('deploy/cloudflare/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-npm-cloudflare-
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Save npm cache
+        if: github.event_name == 'push' && steps.npm_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ steps.npm_cache.outputs.cache-primary-key }}
       - run: npm run types
       - run: npm run typecheck
       - run: npm test
