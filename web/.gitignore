@@ -3,3 +3,8 @@
 next-env.d.ts
 *.tsbuildinfo
 .env.local
+
+# cloudflare
+.cloudflare/
+.wrangler/
+/out/

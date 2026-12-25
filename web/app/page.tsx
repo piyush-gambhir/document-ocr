@@ -7,6 +7,7 @@ import { PassportDemo } from "@/components/passport-demo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { DOCUMENT_GROUPS } from "@/lib/documents";
+import { asset } from "@/lib/asset";
 
 const NODE = `import { DocumentOCR } from "document-ocr"
 
@@ -137,7 +138,7 @@ export default function HomePage() {
             </div>
             <div className="frame mt-12">
               <Image
-                src="/review-ui.png"
+                src={asset("/review-ui.png")}
                 alt="Review page with the specimen passport on the left and its editable values on the right"
                 width={1400}
                 height={876}

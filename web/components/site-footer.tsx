@@ -16,7 +16,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
           {site.footer.map(({ label, href }) =>
-            href.startsWith("/") && href !== site.action.href ? (
+            href.startsWith("/") ? (
               <Link key={label} href={href} className={linkClass}>
                 {label}
               </Link>

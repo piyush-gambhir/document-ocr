@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:cloudflare": "NEXT_PUBLIC_BASE_PATH=/document-ocr next build && node ../scripts/prepare-cloudflare-assets.mjs document-ocr",
+    "deploy": "pnpm build:cloudflare && wrangler deploy",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
@@ -29,6 +31,7 @@
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6"
+    "typescript": "^6",
+    "wrangler": "^4.177.0"
   }
 }
