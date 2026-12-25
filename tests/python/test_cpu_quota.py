@@ -1,9 +1,14 @@
 """CPU quota detection and the OCR thread count derived from it."""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
-import core.cpu_quota as cpu_quota_module
 from core import ocr_engine
-from core.cpu_quota import _physical_cores, cpu_quota, quota_threads
+from core.ocr_engine import _physical_cores, cpu_quota, quota_threads
 
 THREADS_KEY = 'EngineConfig.onnxruntime.intra_op_num_threads'
 
@@ -69,9 +74,9 @@ def test_physical_cores_counts_sibling_groups(tmp_path):
     (2.0, 8, 0, None),  # default unknown, so never risk raising it
 ])
 def test_quota_threads(monkeypatch, quota, visible, cores, expected):
-    monkeypatch.setattr(cpu_quota_module, 'cpu_quota', lambda: quota)
-    monkeypatch.setattr(cpu_quota_module, '_physical_cores', lambda: cores)
-    monkeypatch.setattr(cpu_quota_module.os, 'process_cpu_count', lambda: visible)
+    monkeypatch.setattr(ocr_engine, 'cpu_quota', lambda: quota)
+    monkeypatch.setattr(ocr_engine, '_physical_cores', lambda: cores)
+    monkeypatch.setattr(ocr_engine.os, 'process_cpu_count', lambda: visible)
     assert quota_threads() == expected
 
 
@@ -87,3 +92,16 @@ def test_reader_gets_thread_count_only_with_a_quota(monkeypatch, threads):
     for params in built:
         assert params.get(THREADS_KEY) == threads
         assert (THREADS_KEY in params) is (threads is not None)
+
+
+def test_model_setup_needs_only_the_reader_modules(tmp_path):
+    """Image builds may copy just these files to cache the model download layer."""
+    names = ['__init__.py', 'kyc_ocr.py', 'model_setup.py', 'ocr_engine.py']
+    (tmp_path / 'core').mkdir()
+    for name in names:
+        shutil.copy(Path(ocr_engine.__file__).with_name(name), tmp_path / 'core' / name)
+    env = {key: value for key, value in os.environ.items() if key != 'PYTHONSAFEPATH'}
+    result = subprocess.run([sys.executable, '-c', 'import core.model_setup as m; print(m.__file__)'],
+                            cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60, check=False)
+    assert result.returncode == 0, result.stderr
+    assert Path(result.stdout.strip()).resolve() == (tmp_path / 'core' / 'model_setup.py').resolve()
