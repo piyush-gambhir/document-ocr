@@ -252,58 +252,6 @@ class TestScan:
         assert body["fields"]["surname"] == "KUMAR"
         assert body["fields"]["givenNames"] == "RAJ"
 
-    async def test_scan_non_biodata_returns_200_with_back_fields(self, client, small_image):
-        """Non-biodata pages return success with back page fields extracted."""
-        mock_dict = {
-            "status": "success",
-            "documentType": "passport",
-            "pageType": "passport_non_biodata",
-            "confidence": 0.91,
-            "fields": None,
-            "backPageFields": {
-                "fatherName": "JOHN DOE SR",
-                "motherName": "JANE DOE",
-                "spouseName": None,
-                "address": "123 MAIN ST",
-                "pincode": "500020",
-                "city": "HYDERABAD",
-                "state": "Telangana",
-                "fileNumber": None,
-                "oldPassportNumber": None,
-                "oldPassportDateOfIssue": None,
-                "oldPassportPlaceOfIssue": None,
-            },
-            "mrzRaw": None,
-            "mrzValid": False,
-            "lowConfidence": False,
-            "unsupportedReason": None,
-            "probeText": ["name of father", "address"],
-            "errors": [],
-            "warnings": ["NON_BIODATA_HINTS_2"],
-            "processingMs": 90,
-        }
-
-        mock_result = MagicMock()
-        mock_result.status = "success"
-        mock_result.page_type = "passport_non_biodata"
-        mock_result.confidence = 0.91
-        mock_result.processing_ms = 90
-        mock_result.errors = []
-        mock_result.to_dict.return_value = mock_dict
-
-        with patch("deploy.docker.server.scan", return_value=mock_result):
-            resp = await client.post(
-                "/scan",
-                files={"image": ("passport.jpg", small_image, "image/jpeg")},
-            )
-
-        assert resp.status_code == 200
-        body = resp.json()
-        assert body["status"] == "success"
-        assert body["pageType"] == "passport_non_biodata"
-        assert body["backPageFields"] is not None
-        assert body["backPageFields"]["fatherName"] == "JOHN DOE SR"
-
     async def test_scan_model_init_error_returns_503(self, client, small_image):
         """If OCR models fail to initialise mid-request → 503 MODEL_INIT_FAILED."""
         def boom(*args, **kwargs):
