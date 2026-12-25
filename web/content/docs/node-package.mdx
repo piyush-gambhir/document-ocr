@@ -50,6 +50,8 @@ If you only use HTTP or Lambda, set `DOCUMENT_OCR_SKIP_PYTHON=1` when you instal
 | `enqueueJob`, `job`, `deleteJob` | [Background jobs](/docs/background-jobs) |
 | `stop()` | Stop the local server |
 
+`scanDocument`, `scanBatch`, `documents` and the job methods work in `local` and `http` mode, not with Lambda.
+
 An image can be a `File`, `Blob`, `Buffer`, `ArrayBuffer`, Base64 string or HTTP address.
 
 Scan options are `documentType`, `country` and `includeEvidence`.

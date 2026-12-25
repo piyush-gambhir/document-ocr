@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -16,11 +16,15 @@ const iconButton =
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
   const { resolvedTheme, setTheme } = useTheme();
 
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      if (menu.current?.contains(document.activeElement)) toggle.current?.focus();
+      setOpen(false);
     };
     const scroll = () => setScrolled(window.scrollY > 8);
     scroll();
@@ -81,6 +85,7 @@ export function SiteHeader() {
             {site.action.label}
           </a>
           <button
+            ref={toggle}
             type="button"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
@@ -95,9 +100,10 @@ export function SiteHeader() {
 
       {open ? (
         <nav
+          ref={menu}
           id="mobile-menu"
           aria-label="Mobile"
-          className="absolute inset-x-0 top-full border-b bg-background pt-2 pb-5 md:hidden"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b bg-background pt-2 pb-5 md:hidden"
         >
           <div className="site-container flex flex-col">
             {[...site.nav, { label: "GitHub", href: site.repository }].map(

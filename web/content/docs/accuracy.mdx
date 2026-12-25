@@ -21,11 +21,19 @@ The current numbers are in the [evaluation report](https://github.com/piyush-gam
 
 Before you rely on it, measure it on documents that look like yours, including poor photos. The repository has tools for this. They report how often the type was recognized, how many fields were exactly right, and how often a wrong result was accepted.
 
+For passports:
+
+```bash
+DOCUMENT_OCR_BENCHMARK_DATA=/secure/path/passports make benchmark
+```
+
+For Indian identity documents:
+
 ```bash
 make benchmark-kyc KYC_MANIFEST=/secure/path/manifest.json
 ```
 
-See the [dataset guide](https://github.com/piyush-gambhir/document-ocr/blob/main/benchmarks/KYC_DATASET.md) for the format.
+The formats are in the [passport dataset guide](https://github.com/piyush-gambhir/document-ocr/blob/main/benchmarks/PASSPORT_DATASET.md) and the [identity document guide](https://github.com/piyush-gambhir/document-ocr/blob/main/benchmarks/KYC_DATASET.md).
 
 ## Better photos, better results
 

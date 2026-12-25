@@ -30,6 +30,6 @@ const batch = await ocr.scanBatch([firstImage, secondImage])
 
 ## Limits
 
-A request can have up to 10 files or pages with 10 MiB in total, and may take up to 60 seconds. For more, use [background jobs](/docs/background-jobs).
+A request can have up to 10 files or pages with 10 MiB in total, and may take up to 60 seconds. If scans take longer than that, use [background jobs](/docs/background-jobs). Jobs have the same limits for files and size, so split larger sets into several requests.
 
 `/scan` and `/scan/batch` only read the first page of a PDF. Encrypted PDFs are rejected.

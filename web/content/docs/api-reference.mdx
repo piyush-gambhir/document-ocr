@@ -42,7 +42,7 @@ Authorization: Bearer YOUR_TOKEN
 
 | Code | Meaning |
 | --- | --- |
-| `200` | The document was read. For batches and groups, check `status` in the body |
+| `200` | The request was processed. Always check `status` in the body: an image without a supported document returns `unsupported_page` |
 | `202` | The job was queued |
 | `400` | The file or an option is not valid, or the file is too large |
 | `401` | The token is missing or wrong |

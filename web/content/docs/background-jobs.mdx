@@ -23,12 +23,20 @@ Keep the key somewhere safe. Documents and results are encrypted with it, and ca
 
 ```ts
 const queued = await ocr.enqueueJob([frontImage, backImage], { grouped: true })
-const job = await ocr.job(queued.id)
+
+let job = await ocr.job(queued.id)
+while (job.status === "queued" || job.status === "running") {
+  await new Promise((resolve) => setTimeout(resolve, 2000))
+  job = await ocr.job(queued.id)
+}
 
 if (job.status === "succeeded") console.log(job.result)
+else console.error(job.error)
 
 await ocr.deleteJob(queued.id)
 ```
+
+Only delete a job when it is finished. Deleting it earlier cancels it or loses its result.
 
 `status` is `queued`, `running`, `succeeded` or `failed`. `succeeded` means the job ran. Check the result inside it to see whether the document could be read.
 
@@ -38,4 +46,10 @@ Jobs are deleted after 24 hours. Change this with `DOCUMENT_OCR_JOB_RETENTION_SE
 
 Set `DOCUMENT_OCR_WEBHOOK_URL` and `DOCUMENT_OCR_WEBHOOK_SECRET` on the server, then add `notify: true` to a job. The message has the job ID and status, but no document data.
 
-To check it, compute the HMAC-SHA256 of the timestamp header, a dot and the body, and compare it with `X-Document-OCR-Signature`. The same message can arrive twice, so ignore an `X-Document-OCR-Event` you have already seen.
+To check it:
+
+1. Join the value of `X-Document-OCR-Timestamp`, a dot and the raw request body.
+2. Compute the HMAC-SHA256 of that, with `DOCUMENT_OCR_WEBHOOK_SECRET` as the key.
+3. Compare `sha256=` followed by the hexadecimal result with `X-Document-OCR-Signature`.
+
+The same message can arrive twice, so ignore an `X-Document-OCR-Event` you have already seen.

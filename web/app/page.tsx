@@ -13,7 +13,7 @@ const NODE = `import { DocumentOCR } from "document-ocr"
 const ocr = new DocumentOCR()
 const result = await ocr.scan(imageBuffer)
 
-if (result.status === "success" && result.documentType === "passport") {
+if (result.status === "success" && result.documentType === "passport" && result.fields) {
   console.log(result.fields.passportNumber, result.mrzValid)
 }
 
