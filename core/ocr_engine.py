@@ -12,6 +12,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .cpu_quota import quota_threads
+
 logger = logging.getLogger("document-ocr.ocr_engine")
 
 
@@ -48,6 +50,12 @@ _ocr_instances: dict[str, object] = {}
 
 
 _BAND_DETECTOR_PARAMS = {"Det.limit_type": "min", "Det.limit_side_len": 576}
+
+
+def _thread_params() -> dict[str, int]:
+    """Match ONNX Runtime's thread pools to the container's CPU quota, if any."""
+    threads = quota_threads()
+    return {} if threads is None else {"EngineConfig.onnxruntime.intra_op_num_threads": threads}
 
 
 def _get_ocr(lang: str = "en", *, band: bool = False):
@@ -102,6 +110,7 @@ def _get_ocr(lang: str = "en", *, band: bool = False):
                 "Rec.model_type": ModelType.MOBILE,
                 "Rec.ocr_version": OCRVersion.PPOCRV5,
                 **(_BAND_DETECTOR_PARAMS if band else {}),
+                **_thread_params(),
             })
         except Exception as exc:
 
