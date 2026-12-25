@@ -1,0 +1,35 @@
+---
+title: Introduction
+description: What document-ocr does, and where to go first.
+---
+
+document-ocr reads passports, Indian identity documents and some US documents. You give it an image or a PDF. It finds out what the document is, reads it, and returns the fields as JSON.
+
+It runs on your own computer or server. In local mode, documents never leave the machine.
+
+<Cards>
+  <Card title="Quickstart" href="/docs/quickstart">
+    Scan your first document with Node.js, Python or Docker.
+  </Card>
+  <Card title="Supported documents" href="/docs/documents">
+    What can be read, and which values are checked.
+  </Card>
+  <Card title="Results" href="/docs/results">
+    What the fields in a result mean.
+  </Card>
+  <Card title="Deployment" href="/docs/deployment">
+    Your server, Cloud Run, Lambda or Cloudflare.
+  </Card>
+</Cards>
+
+<Callout type="warn">
+This is beta software for reading documents. It does not prove that a document is genuine, compare it with a government database, detect fraud, or meet KYC rules on its own.
+</Callout>
+
+## How a scan works
+
+1. The image is turned the right way up, cropped to the document and straightened.
+2. The document type is recognized.
+3. Text is read with RapidOCR. On passports, the machine-readable zone is also decoded.
+4. The values are checked. For passports, the machine-readable zone is compared with the printed text.
+5. You get the fields, a confidence score and a list of problems.

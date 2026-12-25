@@ -1,0 +1,50 @@
+---
+title: Results
+description: What the fields in a result mean.
+---
+
+## Status
+
+| `status` | Meaning |
+| --- | --- |
+| `success` | All required fields were found, and the text was clear enough |
+| `failure` | Something is missing or not plausible. The result has the details |
+| `unsupported_page` | The page is not a document that can be read |
+
+Over HTTP, a failed scan has status code `422` and still returns the full result.
+
+## Where the fields are
+
+`documentType` tells you which block to read. The other blocks are `null`.
+
+| `documentType` | Block |
+| --- | --- |
+| `passport` | `fields` and `backPageFields` |
+| `pan` | `panFields` |
+| `aadhaar` | `aadhaarFields` |
+| `driving_licence` | `drivingLicenceFields` |
+| `voter_id` | `voterIdFields` |
+| `nrega_job_card` | `nregaJobCardFields` |
+| `npr_letter` | `nprLetterFields` |
+| US documents, visas and passport cards | `documentFields` |
+
+## Quality
+
+| Field | Meaning |
+| --- | --- |
+| `confidence` | A score from 0 to 1. Use it to sort work, not as a probability |
+| `lowConfidence` | The result should be checked by a person |
+| `mrzValid` | The check digits in the machine-readable zone are correct |
+| `identifierValid` | The number has the right format or checksum. `null` if there is no such check |
+| `missingRequiredFields` | Fields that could not be found |
+| `errors`, `warnings` | Codes for what went wrong |
+
+## Where a value came from
+
+Add `include_evidence=true`, or `includeEvidence: true` in Node.js. The result then has `fieldEvidence`: the original text, its position in the image, and whether it came from the printed text, the machine-readable zone, a barcode or the text in a PDF.
+
+Evidence contains personal data. Only ask for it when you need it.
+
+## Dates
+
+Dates from the machine-readable zone have the form `2030-04-12`. Dates printed on US documents are converted to the same form. On other documents, dates that are only printed are returned as printed.

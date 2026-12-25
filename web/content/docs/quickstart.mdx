@@ -1,0 +1,91 @@
+---
+title: Quickstart
+description: Scan your first document with Node.js, Python or Docker.
+---
+
+The repository has a [fictional passport](https://github.com/piyush-gambhir/document-ocr/blob/main/docs/images/specimen-passport.png) that you can use for a first test. Do not use real documents of other people.
+
+## Node.js
+
+You need Node.js 18 or newer, and Python 3.14 for scans on your own machine.
+
+```bash
+npm install document-ocr
+```
+
+If npm blocks the install script, allow it so that it can set up Python:
+
+```bash
+npm install-scripts approve document-ocr
+npm rebuild document-ocr
+```
+
+Then scan a file:
+
+```ts
+import { readFile } from "node:fs/promises"
+import { DocumentOCR } from "document-ocr"
+
+const ocr = new DocumentOCR()
+const result = await ocr.scan(await readFile("specimen-passport.png"))
+
+console.log(result.documentType, result.fields)
+
+await ocr.stop()
+```
+
+The package starts a server on `127.0.0.1` for the first scan, uses it again for later scans, and stops it with `ocr.stop()`.
+
+## Python
+
+You need Python 3.14 and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/piyush-gambhir/document-ocr.git
+cd document-ocr
+make install
+make dev
+```
+
+The server runs at `http://localhost:8000`.
+
+## Docker
+
+```bash
+git clone https://github.com/piyush-gambhir/document-ocr.git
+cd document-ocr
+make docker-build
+docker run --rm -p 8000:8000 passport-ocr
+```
+
+The OCR models are part of the image, so the first scan is not slower than the rest.
+
+## Send a scan
+
+With the Python or Docker server running:
+
+```bash
+curl -F image=@docs/images/specimen-passport.png http://localhost:8000/scan
+```
+
+You get this result, shortened here:
+
+```json
+{
+  "status": "success",
+  "documentType": "passport",
+  "confidence": 0.995,
+  "mrzValid": true,
+  "fields": {
+    "surname": "ERIKSSON",
+    "givenNames": "ANNA MARIA",
+    "passportNumber": "L898902C3",
+    "nationality": "UTO",
+    "dateOfBirth": "1974-08-12",
+    "sex": "F",
+    "expiryDate": "2012-04-15"
+  }
+}
+```
+
+Open `http://localhost:8000/review` to do the same in your browser.
