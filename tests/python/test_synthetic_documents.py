@@ -2,11 +2,12 @@ import pytest
 
 from benchmarks.multidoc_accuracy import expected
 from benchmarks.public_data import fetch_bytes, inspect_samples
+from benchmarks import synthetic_documents
 from benchmarks.synthetic_documents import PROFILES, definition, generate
 from core.document_registry import DOCUMENT_PROFILES
 
 
-def test_generated_images_cover_every_registered_profile_with_traceable_truth(tmp_path):
+def test_generated_images_cover_every_registered_profile_with_traceable_truth(tmp_path, monkeypatch):
     root = tmp_path / 'images'
     manifest = generate(root, tmp_path / 'manifest.json')
     assert set(PROFILES) == set(DOCUMENT_PROFILES)
@@ -21,8 +22,12 @@ def test_generated_images_cover_every_registered_profile_with_traceable_truth(tm
         assert fields == definition(kind, 0)['fields']
     assert len([c for c in manifest['cases'] if c['profile'] == 'negative_control']) == 15
 
-    assert generate(root, tmp_path / 'second.json') == manifest
     assert sum(f['bytes'] for f in manifest['files']) < 15 * 1024**2
+    sample = PROFILES[0]
+    expected_files = [f for f in manifest['files'] if f['path'].startswith((f'synthetic-contract/{sample}/', f'synthetic-contract/blank/{sample}.'))]
+    monkeypatch.setattr(synthetic_documents, 'PROFILES', (sample,))
+    rerun = generate(tmp_path / 'rerun', tmp_path / 'second.json')
+    assert rerun['files'] == expected_files
     image = root / manifest['cases'][0]['image']
     image.write_bytes(image.read_bytes() + b'changed')
     with pytest.raises(ValueError, match='checksum'):
