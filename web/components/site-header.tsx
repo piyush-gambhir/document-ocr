@@ -9,9 +9,9 @@ import { Wordmark } from "@/components/wordmark";
 import { site } from "@/lib/site";
 
 const navLink =
-  "focus-ring flex min-h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors hover:bg-foreground/5";
+  "focus-ring focus-visible:-outline-offset-2! flex min-h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors hover:bg-foreground/5";
 const iconButton =
-  "focus-ring size-9 cursor-pointer place-items-center rounded-full transition-colors hover:bg-foreground/5";
+  "focus-ring focus-visible:-outline-offset-2! size-9 cursor-pointer place-items-center rounded-full transition-colors hover:bg-foreground/5";
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -23,7 +23,8 @@ export function SiteHeader() {
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (menu.current?.contains(document.activeElement)) toggle.current?.focus();
+      if (menu.current?.contains(document.activeElement))
+        toggle.current?.focus();
       setOpen(false);
     };
     const scroll = () => setScrolled(window.scrollY > 8);
@@ -118,7 +119,10 @@ export function SiteHeader() {
                 </Link>
               ),
             )}
-            <Link href={site.action.href} className="btn btn-primary mt-3 sm:hidden">
+            <Link
+              href={site.action.href}
+              className="btn btn-primary mt-3 sm:hidden"
+            >
               {site.action.label}
             </Link>
           </div>

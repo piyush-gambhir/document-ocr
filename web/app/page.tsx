@@ -58,7 +58,7 @@ export default function HomePage() {
       <SiteHeader />
       <main className="flex-1">
         <section className="sky">
-          <div className="site-container grid items-center gap-14 pt-14 pb-20 sm:pt-20 sm:pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
+          <div className="site-container grid items-center gap-14 pt-14 pb-16 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
             <div>
               <h1 className="display-1">Turn ID documents into data</h1>
               <p className="lead mt-5 max-w-md">
@@ -149,7 +149,7 @@ export default function HomePage() {
         </section>
 
         <section className="border-t">
-          <div className="site-container site-section grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
+          <div className="site-container site-section grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
             <div>
               <h2 className="display-2">Call it from your code</h2>
               <p className="lead mt-4">
