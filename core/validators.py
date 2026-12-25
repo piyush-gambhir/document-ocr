@@ -158,11 +158,15 @@ def verhoeff_validate(number: str) -> bool:
 
 
 _AADHAAR_DIGITS_RE = re.compile(r"\b([0-9]{4})[ \t]*([0-9]{4})[ \t]*([0-9]{4})\b")
+_SIXTEEN_DIGIT_GROUP_RE = re.compile(
+    r"\b[0-9]{4}[ \t]+[0-9]{4}[ \t]+[0-9]{4}[ \t]+[0-9]{4}\b"
+)
 
 
 def extract_aadhaar_number(text: str) -> str | None:
     """Find a 12-digit Aadhaar number in text and return it grouped 'XXXX XXXX XXXX'."""
-    match = _AADHAAR_DIGITS_RE.search(text)
+    # Blank 16-digit VID / card groups so their leading/trailing 12 digits do not match.
+    match = _AADHAAR_DIGITS_RE.search(_SIXTEEN_DIGIT_GROUP_RE.sub(" ", text))
     if not match:
         return None
     return f"{match.group(1)} {match.group(2)} {match.group(3)}"
