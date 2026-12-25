@@ -59,8 +59,9 @@ export class DocumentOCR {
   }
 
   private async uploadMany(path: string, images: ImageInput[], options: ScanOptions): Promise<BatchScanResult> {
-    this.requireHttp(path === '/scan/batch' ? 'scanBatch' : 'scanDocument')
-    if (!Array.isArray(images) || images.length === 0) throw new InputValidationError('scanBatch requires at least one image')
+    const method = path === '/scan/batch' ? 'scanBatch' : 'scanDocument'
+    this.requireHttp(method)
+    if (!Array.isArray(images) || images.length === 0) throw new InputValidationError(`${method} requires at least one image`)
     const parameters = scanParameters(options)
     return this.retry(async (signal) => {
       const form = new FormData()
