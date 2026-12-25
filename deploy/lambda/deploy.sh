@@ -13,7 +13,7 @@ TEMPLATE=deploy/lambda/template.yaml
 if [[ -z "${IMAGE_URI:-}" ]]; then
   require_command docker
   export DOCKER_DEFAULT_PLATFORM=linux/amd64
-  sam build --template-file "$TEMPLATE" --parameter-overrides "${PARAMETERS[@]}"
+  DOCKER_BUILDKIT=1 sam build --use-buildkit --template-file "$TEMPLATE" --parameter-overrides "${PARAMETERS[@]}"
   TEMPLATE=.aws-sam/build/template.yaml
 else
   PARAMETERS+=("ImageUri=$IMAGE_URI")
