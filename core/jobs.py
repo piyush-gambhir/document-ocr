@@ -98,7 +98,7 @@ class JobStore:
 
     def get(self, identifier: str) -> dict | None:
         with self.connection() as db:
-            row = db.execute('SELECT * FROM jobs WHERE id=? AND expires>?', (identifier, time.time())).fetchone()
+            row = db.execute('SELECT id,status,created,expires,attempts,error,result FROM jobs WHERE id=? AND expires>?', (identifier, time.time())).fetchone()
         if row is None:
             return None
         result = {'id': row['id'], 'status': row['status'], 'createdAt': row['created'],
