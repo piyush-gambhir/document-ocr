@@ -1,5 +1,5 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
@@ -18,9 +18,35 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: site.name, template: `%s | ${site.name}` },
+  metadataBase: new URL(site.url),
+  title: {
+    default: `${site.name}: ID documents to data`,
+    template: `%s | ${site.name}`,
+  },
   description:
     "Extract names, numbers and dates from passports and identity documents, on your own machine.",
+  alternates: { canonical: "./" },
+  openGraph: {
+    type: "website",
+    siteName: "document-ocr",
+    url: "./",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "Turn ID documents into data",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

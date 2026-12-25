@@ -136,6 +136,11 @@
   }
 }
 
+/* Leave room for the copy button, so long lines stop before it. */
+figure.shiki > div:first-child:has(button) + div {
+  margin-inline-end: 2.75rem;
+}
+
 /* Unlayered so it wins over the docs theme's code block styles. */
 .landing-code figure {
   margin: 0;

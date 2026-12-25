@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:cloudflare": "NEXT_PUBLIC_BASE_PATH=/document-ocr next build && node ../scripts/prepare-cloudflare-assets.mjs document-ocr",
+    "build:cloudflare": "NEXT_PUBLIC_BASE_PATH=/document-ocr NEXT_PUBLIC_APP_URL=https://projects.piyushgambhir.com/document-ocr next build && node ../scripts/prepare-cloudflare-assets.mjs document-ocr",
     "deploy": "pnpm build:cloudflare && wrangler deploy",
     "start": "next start",
     "lint": "eslint .",

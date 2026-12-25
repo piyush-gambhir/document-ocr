@@ -185,7 +185,8 @@
     -moz-osx-font-smoothing: grayscale;
   }
   html {
-    scroll-padding-top: 4.5rem;
+    /* One pixel less than the header, so its border covers the section's. */
+    scroll-padding-top: calc(4rem - 1px);
     @apply font-sans;
   }
 }
@@ -199,7 +200,7 @@
   }
 
   .site-section {
-    padding-block: clamp(4rem, 8vw, 6.5rem);
+    padding-block: clamp(3.5rem, 7vw, 5rem);
   }
 
   .focus-ring:focus-visible {
