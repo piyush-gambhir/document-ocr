@@ -7,7 +7,7 @@ const repo = resolve(packageDir, '../..')
 const destination = join(packageDir, 'hosting')
 const extensions = new Set(['.py', '.html', '.toml', '.yaml', '.yml', '.json', '.jsonc', '.ts', '.js', '.mjs', '.sh', '.tf', '.hcl', '.md'])
 const names = new Set(['Dockerfile', 'Dockerfile.lambda', 'Caddyfile', 'requirements.lock', 'terraform.tfvars.example', 'LICENSE', '.dockerignore', '.gitignore'])
-const excluded = new Set(['node_modules', '__pycache__', '.terraform', '.wrangler', '.aws-sam', 'dist'])
+const excluded = new Set(['node_modules', '__pycache__', '.terraform', '.wrangler', '.aws-sam', 'dist', 'test'])
 
 function allowed(source) {
   const name = source.split('/').at(-1)

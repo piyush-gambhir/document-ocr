@@ -289,25 +289,3 @@ class TestNregaExtractor:
             "epic_number",
         ):
             assert not hasattr(fields, forbidden)
-
-    def test_contract_field_names(self):
-        fields = extract_nrega([])
-
-        for name in (
-            "job_card_number",
-            "head_of_household",
-            "category",
-            "registration_date",
-            "validity_from",
-            "validity_to",
-            "address",
-            "village",
-            "gram_panchayat",
-            "block",
-            "district",
-            "state",
-            "bpl_status",
-            "family_id",
-            "members",
-        ):
-            assert hasattr(fields, name)

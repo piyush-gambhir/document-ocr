@@ -17,6 +17,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Header, UploadFile, HTTPException
 from fastapi.responses import JSONResponse, HTMLResponse, Response
+from fastapi.routing import APIRoute
+from starlette.requests import ClientDisconnect
 
 from core.kyc_ocr import KycOCRConfigError
 from core.ocr_engine import OCRModelInitError
@@ -77,6 +79,49 @@ async def _lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Document OCR", version="3.1.2", lifespan=_lifespan)
+
+
+def _can_answer_mid_upload(request):
+    """Whether a client still sending its body would get our answer rather than a reset.
+
+    Uvicorn keeps reading (and dropping) the rest of the body on a keep-alive
+    connection. With `Connection: close`, HTTP/1.0 or a proxy such as Caddy in front,
+    the connection is closed under the client instead.
+    """
+    headers = request.headers
+    return (request.scope.get("http_version") == "1.1" and "close" not in headers.get("connection", "").lower()
+            and not any(name in headers for name in ("via", "forwarded", "x-forwarded-for")))
+
+
+class _AuthorizeBeforeBody(APIRoute):
+    """FastAPI spools the whole upload to disk before calling an endpoint, so check the token first.
+
+    Applies to every route that declares an `authorization` header. The endpoint's
+    own `_authorize` call stays the authority; this only refuses sooner.
+    """
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+        if not any(field.alias == "authorization" for field in self.dependant.header_params):
+            return handler
+
+        async def authorize_then_handle(request):
+            try:
+                _authorize(request.headers.get("authorization"))
+            except HTTPException:
+                if not _can_answer_mid_upload(request):
+                    try:
+                        async for _ in request.stream():
+                            pass  # dropped, never stored
+                    except ClientDisconnect:
+                        pass
+                raise
+            return await handler(request)
+
+        return authorize_then_handle
+
+
+app.router.route_class = _AuthorizeBeforeBody
 
 
 @app.middleware("http")

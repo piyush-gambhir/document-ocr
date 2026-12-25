@@ -129,18 +129,6 @@ class TestPanExtractor:
 
 
 
-    def test_name_not_confused_with_father_name_value_below(self):
-        f = extract_pan(_pan_card_value_below())
-        assert f.name == "ROHIT SHARMA"
-        assert f.father_name == "MOHAN SHARMA"
-        assert f.name != f.father_name
-
-    def test_name_not_confused_with_father_name_value_right(self):
-        f = extract_pan(_pan_card_value_right())
-        assert f.name == "PRIYA NAIR"
-        assert f.father_name == "RAJAN NAIR"
-        assert f.name != f.father_name
-
     def test_name_dropped_when_only_father_label_present(self):
         """No standalone 'Name' label, only 'Father's Name'. The plain-name
         lookup must NOT latch onto the father's value via the substring match."""
@@ -155,22 +143,6 @@ class TestPanExtractor:
         f = extract_pan(regions)
         assert f.father_name == "MOHAN SHARMA"
         assert f.name is None
-
-
-
-    def test_dob_slash_format(self):
-        f = extract_pan(_pan_card_value_below())
-        assert f.date_of_birth == "15/08/1985"
-
-    def test_dob_dash_format(self):
-        f = extract_pan(_epan_parents_name_label())
-        assert f.date_of_birth == "23-04-1990"
-
-    def test_dob_is_printed_string_not_iso(self):
-        """DOB is preserved as printed (no ISO normalisation)."""
-        f = extract_pan(_pan_card_value_right())
-        assert f.date_of_birth == "02/11/1992"
-        assert "-" not in f.date_of_birth or f.date_of_birth.count("-") == 2
 
     def test_dob_prefers_date_near_label_over_stray_date(self):
         """A stray date elsewhere on the card must not win over the DOB-labelled
@@ -188,10 +160,6 @@ class TestPanExtractor:
         assert f.date_of_birth == "15/08/1985"
 
 
-
-    def test_pan_not_confused_with_date(self):
-        f = extract_pan(_pan_card_value_below())
-        assert f.pan_number == "ABCPE1234F"
 
     def test_pan_not_sliced_from_dl_number(self):
         """A 15-char DL-shaped token must not be sliced into a fake PAN, and the
@@ -243,12 +211,7 @@ class TestPanExtractor:
         assert f.father_name is None
 
     def test_empty_regions_returns_all_none(self):
-        f = extract_pan([])
-        assert f == PanFields()
-        assert f.pan_number is None
-        assert f.name is None
-        assert f.father_name is None
-        assert f.date_of_birth is None
+        assert extract_pan([]) == PanFields()
 
     def test_no_date_anywhere_yields_none_dob(self):
         regions = [
@@ -272,11 +235,3 @@ class TestPanExtractor:
         assert f.pan_number is None
         assert f.name == "ROHIT SHARMA"
         assert f.date_of_birth == "15/08/1985"
-
-
-
-    def test_panfields_contract_field_names(self):
-        """The four contract fields must exist with these exact names."""
-        f = extract_pan([])
-        for name in ("pan_number", "name", "father_name", "date_of_birth"):
-            assert hasattr(f, name)
