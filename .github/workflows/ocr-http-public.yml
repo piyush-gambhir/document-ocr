@@ -55,6 +55,12 @@ jobs:
       - run: uv venv
       - run: uv pip install -r requirements.lock
       - run: uv pip install -e '.[dev]' -c requirements.lock
+      - name: Restore the checksum-pinned samples
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: benchmark-data/samples
+          # No restore-keys: the fetch step fails on a file that does not match the manifest.
+          key: ocr-samples-${{ hashFiles('benchmarks/public_samples.json', 'benchmarks/public_expansion_samples.json') }}
       - name: Fetch only the checksum-pinned public sample
         run: |
           uv run --no-sync python -m benchmarks.public_data fetch-samples

@@ -54,6 +54,12 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
       - run: uv venv
       - run: uv pip install -r requirements.lock
+      - name: Restore the checksum-pinned samples
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: benchmark-data/samples
+          # No restore-keys: the fetch step fails on a file that does not match the manifest.
+          key: ocr-samples-${{ hashFiles('benchmarks/public_samples.json', 'benchmarks/public_expansion_samples.json') }}
       - name: Fetch only checksum-pinned samples
         run: |
           fetch_samples() {
