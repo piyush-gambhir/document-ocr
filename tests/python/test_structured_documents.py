@@ -39,6 +39,18 @@ def test_front_only_driver_license_is_explicitly_lower_evidence():
     assert "PDF417_NOT_DECODED" in result.warnings
 
 
+@pytest.mark.parametrize(("line", "expected"), [
+    ("4a 1ISs 07/06/2024", "2024-07-06"),
+    ("4a ISS 07/06/2024", "2024-07-06"),
+    ("4b 1ISs 07/06/2024", None),
+    ("1ISs 07/06/2024", None),
+    ("4a 1ISs 02/31/2024", None),
+])
+def test_driver_license_issue_label_with_duplicated_initial(line, expected):
+    result = extract_structured_document(regions("CALIFORNIA DRIVER LICENSE", line))
+    assert result.fields.get("issue_date") == expected
+
+
 def test_id_card_title_is_not_used_as_the_card_number():
     result = extract_structured_document(regions("VIRGINIA IDENTIFICATION CARD", "ID CARD", "LN: SAMPLE", "DOB: 03/15/1990", "EXP: 06/01/2030"))
     assert "document_number" not in result.fields
