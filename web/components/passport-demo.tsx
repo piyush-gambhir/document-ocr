@@ -220,7 +220,7 @@ export function PassportDemo() {
           <span>{field.source}</span>
         </p>
       </div>
-      <figcaption className="mt-3 text-sm text-muted-foreground">
+      <figcaption className="mt-3 text-sm hero-text">
         Fictional specimen from the ICAO passport standard.
       </figcaption>
     </figure>

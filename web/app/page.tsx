@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { CodeTabs } from "@/components/code-tabs";
 import { Play } from "@/components/play";
+import { Rise } from "@/components/rise";
 import { PassportDemo } from "@/components/passport-demo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -59,10 +60,12 @@ export default function HomePage() {
       <SiteHeader />
       <main className="flex-1">
         <section className="sky">
-          <div className="site-container grid items-center gap-14 pt-14 pb-16 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
+          <div className="site-container grid items-center gap-14 pt-14 pb-20 sm:pt-20 sm:pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
             <div>
-              <h1 className="display-1">Turn ID documents into data</h1>
-              <p className="lead mt-5 max-w-md">
+              <h1 className="display-1">
+                <Rise>Turn ID documents into data</Rise>
+              </h1>
+              <p className="lead mt-7 max-w-md">
                 Give it a photo, a scan or a PDF. It runs on your own machine
                 and returns names, numbers and dates as JSON, with the place
                 each value came from.
@@ -76,13 +79,15 @@ export default function HomePage() {
                 </Link>
               </div>
             </div>
-            <PassportDemo />
+            <div className="hero-stage">
+              <PassportDemo />
+            </div>
           </div>
         </section>
 
-        <section id="documents" className="border-t">
+        <section id="documents">
           <div className="site-container site-section">
-            <div className="max-w-2xl">
+            <div className="max-w-3xl">
               <h2 className="display-2">Sixteen documents, detected for you</h2>
               <p className="lead mt-4">
                 You can also pass a country or document type, and the scan fails
@@ -127,9 +132,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="review" className="border-t">
+        <section id="review" className="band dark">
           <div className="site-container site-section">
-            <div className="max-w-2xl">
+            <div className="max-w-3xl">
               <h2 className="display-2">Let a person check the result</h2>
               <p className="lead mt-4">
                 The server includes a review page. It shows every value next to
@@ -151,7 +156,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="border-t">
+        <section>
           <div className="site-container site-section grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
             <div>
               <h2 className="display-2">Call it from your code</h2>
@@ -185,7 +190,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="deploy" className="border-t">
+        <section id="deploy">
           <div className="site-container site-section grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
             <div>
               <h2 className="display-2">Run it where your documents are</h2>
@@ -210,7 +215,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="border-t">
+        <section>
           <div className="site-container site-section grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
             <h2 className="display-2">
               It reads documents. It does not verify them.
