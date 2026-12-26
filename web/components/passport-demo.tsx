@@ -119,12 +119,12 @@ export function PassportDemo() {
 
   return (
     <figure ref={root}>
-      <div className="frame">
+      <div className="frame grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <svg
           viewBox="86 78 1468 1030"
           role="img"
           aria-label={`Fictional passport from Utopia, marked as a specimen. Highlighted: ${field.name}`}
-          className="block w-full border-b"
+          className="block w-full"
         >
           <image
             href={asset("/specimen-passport.png")}
@@ -194,33 +194,35 @@ export function PassportDemo() {
           )}
         </svg>
 
-        <ul className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-3">
-          {FIELDS.map((item, index) => (
-            <li key={item.name}>
-              <button
-                type="button"
-                aria-pressed={index === active}
-                onMouseEnter={() => choose(index)}
-                onFocus={() => choose(index)}
-                onClick={() => choose(index)}
-                className="w-full cursor-pointer rounded-md px-3 py-2 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-brand-soft"
-              >
-                <span className="block font-mono text-[0.6875rem] text-muted-foreground">
-                  {item.name}
-                </span>
-                <span className="mt-0.5 block text-sm font-medium tabular-nums">
-                  {item.value}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t px-5 py-3.5 text-sm">
-          <span className="text-muted-foreground">Read from</span>
-          <span>{field.source}</span>
-        </p>
+        <div className="flex flex-col justify-between gap-2 p-2 sm:p-3">
+          <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:flex-1 lg:auto-rows-fr lg:grid-cols-2">
+            {FIELDS.map((item, index) => (
+              <li key={item.name}>
+                <button
+                  type="button"
+                  aria-pressed={index === active}
+                  onMouseEnter={() => choose(index)}
+                  onFocus={() => choose(index)}
+                  onClick={() => choose(index)}
+                  className="size-full cursor-pointer rounded-lg px-3 py-2 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-brand-soft"
+                >
+                  <span className="block font-mono text-[0.6875rem] text-muted-foreground">
+                    {item.name}
+                  </span>
+                  <span className="mt-0.5 block text-sm font-medium tabular-nums">
+                    {item.value}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 rounded-lg bg-surface-3 px-3 py-3 text-sm">
+            <span className="text-muted-foreground">Read from</span>
+            <span>{field.source}</span>
+          </p>
+        </div>
       </div>
-      <figcaption className="mt-3 text-sm hero-text">
+      <figcaption className="mt-3 text-sm text-muted-foreground">
         Fictional specimen from the ICAO passport standard.
       </figcaption>
     </figure>
