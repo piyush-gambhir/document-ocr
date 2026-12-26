@@ -15,8 +15,10 @@ import uuid
 from functools import partial
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, Header, UploadFile, HTTPException
+from fastapi import FastAPI, File, Form, Header, Request, UploadFile, HTTPException
 from fastapi.responses import JSONResponse, HTMLResponse, Response
+from fastapi.routing import APIRoute
+from starlette.requests import ClientDisconnect
 
 from core.kyc_ocr import KycOCRConfigError
 from core.ocr_engine import OCRModelInitError
@@ -77,6 +79,49 @@ async def _lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Document OCR", version="3.1.2", lifespan=_lifespan)
+
+
+def _can_answer_mid_upload(request):
+    """Whether a client still sending its body would get our answer rather than a reset.
+
+    Uvicorn keeps reading (and dropping) the rest of the body on a keep-alive
+    connection. With `Connection: close`, HTTP/1.0 or a proxy such as Caddy in front,
+    the connection is closed under the client instead.
+    """
+    headers = request.headers
+    return (request.scope.get("http_version") == "1.1" and "close" not in headers.get("connection", "").lower()
+            and not any(name in headers for name in ("via", "forwarded", "x-forwarded-for")))
+
+
+class _AuthorizeBeforeBody(APIRoute):
+    """FastAPI spools the whole upload to disk before calling an endpoint, so check the token first.
+
+    Applies to every route that declares an `authorization` header. The endpoint's
+    own `_authorize` call stays the authority; this only refuses sooner.
+    """
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+        if not any(field.alias == "authorization" for field in self.dependant.header_params):
+            return handler
+
+        async def authorize_then_handle(request):
+            try:
+                _authorize(request.headers.get("authorization"))
+            except HTTPException:
+                if not _can_answer_mid_upload(request):
+                    try:
+                        async for _ in request.stream():
+                            pass  # dropped, never stored
+                    except ClientDisconnect:
+                        pass
+                raise
+            return await handler(request)
+
+        return authorize_then_handle
+
+
+app.router.route_class = _AuthorizeBeforeBody
 
 
 @app.middleware("http")
@@ -164,11 +209,27 @@ def _options(document_type, country, include_evidence):
     }.items() if value}
 
 
-async def _execute(function, *args, **kwargs):
+async def _wait_for_disconnect(request: Request) -> None:
+    while (await request.receive())["type"] != "http.disconnect":
+        pass
+
+
+def _disconnected(watcher: asyncio.Task | None) -> bool:
+    # A watcher that failed says nothing about the client, so the scan still runs.
+    return watcher is not None and watcher.done() and not watcher.cancelled() and watcher.exception() is None
+
+
+async def _execute(function, *args, request: Request | None = None, **kwargs):
     request_id = str(uuid.uuid4())[:8]
+    # Request.is_disconnected() always answers False behind an HTTP middleware, so keep a receive() pending instead.
+    watcher = asyncio.create_task(_wait_for_disconnect(request)) if request is not None else None
     try:
         deadline = asyncio.get_running_loop().time() + SCAN_TIMEOUT_SECONDS
         await asyncio.wait_for(_ocr_semaphore.acquire(), timeout=SCAN_TIMEOUT_SECONDS)
+        if _disconnected(watcher):
+            _ocr_semaphore.release()
+            logger.info("[%s] client_disconnected_before_scan", request_id)
+            return Response(status_code=499)
         try:
             future = asyncio.get_running_loop().run_in_executor(None, partial(function, *args, **kwargs))
         except BaseException:
@@ -190,17 +251,21 @@ async def _execute(function, *args, **kwargs):
     except Exception:
         logger.exception("[%s] internal_error", request_id)
         return JSONResponse(status_code=500, content={"error": "INTERNAL_ERROR"})
+    finally:
+        if watcher is not None:
+            watcher.cancel()
 
 
 @app.post("/scan")
 async def scan_passport(
+    request: Request,
     image: UploadFile = File(...), authorization: str | None = Header(default=None),
     document_type: str | None = Form(default=None), country: str | None = Form(default=None),
     include_evidence: bool = Form(default=False),
 ):
     _authorize(authorization)
     options = _options(document_type, country, include_evidence)
-    result = await _execute(scan, await _upload(image), **options)
+    result = await _execute(scan, await _upload(image), request=request, **options)
     if isinstance(result, Response):
         return result
     logger.info("status=%s page_type=%s confidence=%s processing_ms=%s", result.status,
@@ -218,24 +283,26 @@ async def documents(authorization: str | None = Header(default=None)):
 
 @app.post("/scan/batch")
 async def batch(
+    request: Request,
     images: list[UploadFile] = File(...), authorization: str | None = Header(default=None),
     document_type: str | None = Form(default=None), country: str | None = Form(default=None),
     include_evidence: bool = Form(default=False),
 ):
     _authorize(authorization)
     options = _options(document_type, country, include_evidence)
-    return await _execute(scan_batch, await _uploads(images), **options)
+    return await _execute(scan_batch, await _uploads(images), request=request, **options)
 
 
 @app.post("/scan/document")
 async def grouped_document(
+    request: Request,
     images: list[UploadFile] = File(...), authorization: str | None = Header(default=None),
     document_type: str | None = Form(default=None), country: str | None = Form(default=None),
     include_evidence: bool = Form(default=False),
 ):
     _authorize(authorization)
     options = _options(document_type, country, include_evidence)
-    return await _execute(scan_document, await _uploads(images), **options)
+    return await _execute(scan_document, await _uploads(images), request=request, **options)
 
 
 @app.get("/review", response_class=HTMLResponse)
@@ -247,20 +314,20 @@ async def review():
 
 
 @app.post("/preview")
-async def preview(image: UploadFile = File(...), authorization: str | None = Header(default=None)):
+async def preview(request: Request, image: UploadFile = File(...), authorization: str | None = Header(default=None)):
     _authorize(authorization)
-    result = await _execute(render_preview, await _upload(image))
+    result = await _execute(render_preview, await _upload(image), request=request)
     if isinstance(result, Response):
         return result
     return Response(result, media_type='image/png', headers={'Cache-Control': 'no-store'})
 
 
 @app.post("/redact")
-async def redacted(image: UploadFile = File(...), boxes: str = Form(...), authorization: str | None = Header(default=None)):
+async def redacted(request: Request, image: UploadFile = File(...), boxes: str = Form(...), authorization: str | None = Header(default=None)):
     _authorize(authorization)
     if len(boxes) > 50000:
         raise HTTPException(status_code=400, detail='INVALID_REDACTION_BOXES')
-    result = await _execute(redact, await _upload(image), boxes)
+    result = await _execute(redact, await _upload(image), boxes, request=request)
     if isinstance(result, Response):
         return result
     return Response(result, media_type='image/png', headers={'Cache-Control': 'no-store',
