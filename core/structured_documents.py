@@ -321,7 +321,11 @@ def _extract_visual(result: StructuredExtraction, regions: list[TextRegion]) -> 
     if kind in ("us_driver_license", "us_state_id", "passport_card"):
         labels = (r"passport\s*(?:card[\s'’]*)?(?:number|no\.?)", r"card (?:number|no\.?)") if kind == "passport_card" else (r"(?:driver(?:'s)? license|license|licence|lic\.?|identification|id|dl)\s*(?:number|no\.?|#)", r"DL", r"ID")
         _visual(result, regions, "document_number", labels, _document_number)
-        _visual(result, regions, "issue_date", (r"date of issue", r"issued(?: on)?", r"ISS"), _us_date)
+        issue_labels = (r"date of issue", r"issued(?: on)?", r"ISS")
+        if kind == "us_driver_license":
+            # Raster OCR can duplicate the I as 1. Require field 4a and an inline date.
+            issue_labels += (r"4a\s+1ISS(?=\s+[0-9])",)
+        _visual(result, regions, "issue_date", issue_labels, _us_date)
         _visual(result, regions, "address", (r"address",), lambda value: value.strip() if re.search(r"[0-9]", value) else None)
     elif kind in ("us_green_card", "us_ead"):
         _visual(result, regions, "uscis_number", (r"USCIS\s*#?", r"A[ -]?(?:number|#)"), _pattern(r"[0-9]{9}"))
