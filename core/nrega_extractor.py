@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
+from functools import lru_cache
 
 from .ocr_engine import TextRegion
 
@@ -365,8 +367,32 @@ def _normalise(text: str, *, label: bool = False) -> str:
     return normalised
 
 
+# Scores already worked out during the current extract_nrega call. The keys hold
+# document text, so the dict must never outlive that call.
+_label_scores: ContextVar[dict[tuple[str, tuple[str, ...]], float] | None] = ContextVar(
+    "nrega_label_scores", default=None
+)
+
+
+@lru_cache(maxsize=None)
+def _normalised_aliases(aliases: tuple[str, ...]) -> tuple[str, ...]:
+    """Normalise a static label table once. Never pass document text here."""
+    return tuple(_normalise(alias, label=True) for alias in aliases)
+
+
 def _label_score(text: str, aliases: tuple[str, ...]) -> float:
     """Return a conservative label-match score, including mild OCR noise."""
+    scores = _label_scores.get()
+    if scores is None:
+        return _compute_label_score(text, aliases)
+    key = (text, aliases)
+    score = scores.get(key)
+    if score is None:
+        score = scores[key] = _compute_label_score(text, aliases)
+    return score
+
+
+def _compute_label_score(text: str, aliases: tuple[str, ...]) -> float:
     candidate = _normalise(text, label=True)
     if not candidate:
         return 0.0
@@ -377,8 +403,7 @@ def _label_score(text: str, aliases: tuple[str, ...]) -> float:
     candidate_prefix = _normalise(prefix, label=True)
     best = 0.0
 
-    for alias in aliases:
-        expected = _normalise(alias, label=True)
+    for expected in _normalised_aliases(aliases):
         if not expected:
             continue
         if candidate == expected or candidate_prefix == expected:
@@ -393,9 +418,12 @@ def _label_score(text: str, aliases: tuple[str, ...]) -> float:
         if len(expected) >= 5 and candidate_prefix:
             size_ratio = len(candidate_prefix) / len(expected)
             if 0.65 <= size_ratio <= 1.45:
-                ratio = SequenceMatcher(None, candidate_prefix, expected).ratio()
-                if ratio >= 0.84:
-                    best = max(best, ratio)
+                matcher = SequenceMatcher(None, candidate_prefix, expected)
+                # Both quick ratios are upper bounds on ratio(), so skipping is exact.
+                if matcher.real_quick_ratio() >= 0.84 and matcher.quick_ratio() >= 0.84:
+                    ratio = matcher.ratio()
+                    if ratio >= 0.84:
+                        best = max(best, ratio)
     return best
 
 
@@ -806,6 +834,14 @@ def _find_validity(regions: list[TextRegion]) -> tuple[str | None, str | None]:
 
 def extract_nrega(regions: list[TextRegion]) -> NregaFields:
     """Extract household and adult-member identity fields from OCR regions."""
+    token = _label_scores.set({})
+    try:
+        return _extract_fields(regions)
+    finally:
+        _label_scores.reset(token)
+
+
+def _extract_fields(regions: list[TextRegion]) -> NregaFields:
     fields = NregaFields()
     fields.job_card_number = _find_job_card_number(regions)
     fields.head_of_household = _value_for_labels(regions, _HEAD_LABELS)

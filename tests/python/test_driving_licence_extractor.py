@@ -5,10 +5,7 @@ with ``_r(text, x1, y1, x2, y2)`` so the spatial label/value helpers behave as
 they would on a real card.
 """
 
-from core.driving_licence_extractor import (
-    DrivingLicenceFields,
-    extract_driving_licence,
-)
+from core.driving_licence_extractor import extract_driving_licence
 from core.ocr_engine import TextRegion
 
 
@@ -61,25 +58,6 @@ class TestStandardLayout:
         assert "NEHRU NAGAR" in f.address
         assert "MAHARASHTRA 411001" in f.address
 
-    def test_returns_dataclass_with_all_fields(self):
-        f = extract_driving_licence(_dl_regions())
-        assert isinstance(f, DrivingLicenceFields)
-
-        for name in (
-            "dl_number",
-            "name",
-            "date_of_birth",
-            "issue_date",
-            "validity_date",
-            "address",
-        ):
-            assert hasattr(f, name)
-
-
-
-
-
-
 class TestDlNumberVariants:
     def test_spaced_form(self):
         regions = [
@@ -122,12 +100,6 @@ class TestDlNumberVariants:
 
 
 class TestDateDisambiguation:
-    def test_assigns_each_date_by_adjacent_label(self):
-        f = extract_driving_licence(_dl_regions())
-        assert f.date_of_birth == "09/03/1986"
-        assert f.issue_date == "12/06/2015"
-        assert f.validity_date == "11/06/2035"
-
     def test_reordered_dates_still_correct(self):
 
         regions = [

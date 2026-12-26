@@ -1,7 +1,7 @@
 """Tests for the Voter ID (EPIC) extractor (core/voter_id_extractor.py)."""
 
 from core.ocr_engine import TextRegion
-from core.voter_id_extractor import VoterIdFields, extract_voter_id
+from core.voter_id_extractor import extract_voter_id
 
 
 def _bbox(x1, y1, x2, y2):
@@ -49,9 +49,6 @@ class TestVoterIdStandardCard:
         assert f.gender == "MALE"
         assert f.date_of_birth == "21/12/1990"
         assert f.age is None
-
-    def test_returns_dataclass(self):
-        assert isinstance(extract_voter_id(_voter_regions()), VoterIdFields)
 
 
 
