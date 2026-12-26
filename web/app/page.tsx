@@ -2,10 +2,13 @@ import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc";
 import Image from "next/image";
 import Link from "next/link";
 
+import { CardFan } from "@/components/card-fan";
 import { CodeTabs } from "@/components/code-tabs";
+import { Play } from "@/components/play";
 import { PassportDemo } from "@/components/passport-demo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SPECIMENS } from "@/components/specimen-card";
 import { DOCUMENT_GROUPS } from "@/lib/documents";
 import { asset } from "@/lib/asset";
 
@@ -58,48 +61,62 @@ export default function HomePage() {
       <SiteHeader />
       <main className="flex-1">
         <section className="sky">
-          <div className="site-container grid items-center gap-14 pt-14 pb-16 sm:pt-20 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16">
-            <div>
-              <h1 className="display-1">Turn ID documents into data</h1>
-              <p className="lead mt-5 max-w-md">
-                Give it a photo, a scan or a PDF. It runs on your own machine
-                and returns names, numbers and dates as JSON, with the place
-                each value came from.
+          <div className="hero-copy site-container flex flex-col items-center pt-14 text-center">
+            <h1 className="display-1 max-w-3xl">Turn ID documents into data</h1>
+            <p className="lead mt-5 max-w-lg">
+              Give it a photo, a scan or a PDF. It runs on your own machine and
+              returns names, numbers and dates as JSON.
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link href="/docs/quickstart" className="btn btn-primary">
+                Get started
+              </Link>
+              <Link href="/docs/api-reference" className="btn btn-secondary">
+                API reference
+              </Link>
+            </div>
+          </div>
+          <div className="mt-12 sm:mt-14">
+            <CardFan cards={SPECIMENS} />
+          </div>
+        </section>
+
+        <section>
+          <div className="site-container site-section">
+            <div className="mb-12 max-w-3xl">
+              <h2 className="display-2">
+                Every value shows where it came from
+              </h2>
+              <p className="lead mt-4">
+                Point at a value to see its place on the page. Numbers in the
+                machine-readable zone are checked as they are read.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/docs/quickstart" className="btn btn-primary">
-                  Get started
-                </Link>
-                <Link href="/docs/api-reference" className="btn btn-secondary">
-                  API reference
-                </Link>
-              </div>
             </div>
             <PassportDemo />
           </div>
         </section>
 
-        <section id="documents" className="border-t">
+        <section id="documents">
           <div className="site-container site-section">
-            <div className="max-w-2xl">
+            <div className="max-w-3xl">
               <h2 className="display-2">Sixteen documents, detected for you</h2>
               <p className="lead mt-4">
                 You can also pass a country or document type, and the scan fails
                 if the page is something else.
               </p>
             </div>
-            <div className="mt-12">
+            <div className="mt-12 space-y-3">
               {DOCUMENT_GROUPS.map((group) => (
                 <div
                   key={group.title}
-                  className="grid gap-x-10 border-t pt-5 pb-10 last:pb-0 lg:grid-cols-[12rem_minmax(0,1fr)]"
+                  className="grid gap-x-10 rounded-2xl bg-surface-1 p-5 sm:p-8 lg:grid-cols-[12rem_minmax(0,1fr)]"
                 >
                   <h3 className="display-3 pb-3">{group.title}</h3>
                   <ul>
                     {group.documents.map((document) => (
                       <li
                         key={document.name}
-                        className="grid gap-x-8 gap-y-1 border-t py-4 text-[0.9375rem] first:border-t-0 first:pt-0 md:grid-cols-[13rem_minmax(0,1fr)_10rem]"
+                        className="grid gap-x-8 gap-y-1 py-3 text-[0.9375rem] first:pt-0 last:pb-0 md:grid-cols-[13rem_minmax(0,1fr)_10rem]"
                       >
                         <p className="font-medium">
                           {document.name}
@@ -126,9 +143,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="review" className="border-t">
+        <section id="review">
           <div className="site-container site-section">
-            <div className="max-w-2xl">
+            <div className="max-w-3xl">
               <h2 className="display-2">Let a person check the result</h2>
               <p className="lead mt-4">
                 The server includes a review page. It shows every value next to
@@ -136,19 +153,21 @@ export default function HomePage() {
                 what you do not want to share, then export.
               </p>
             </div>
-            <div className="frame mt-12">
-              <Image
-                src={asset("/review-ui.png")}
-                alt="Review page with the specimen passport on the left and its editable values on the right"
-                width={1400}
-                height={876}
-                className="h-auto w-full"
-              />
-            </div>
+            <Play className="mt-12">
+              <div className="frame m-rise">
+                <Image
+                  src={asset("/review-ui.png")}
+                  alt="Review page with the specimen passport on the left and its editable values on the right"
+                  width={1400}
+                  height={876}
+                  className="h-auto w-full"
+                />
+              </div>
+            </Play>
           </div>
         </section>
 
-        <section className="border-t">
+        <section>
           <div className="site-container site-section grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
             <div>
               <h2 className="display-2">Call it from your code</h2>
@@ -182,7 +201,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="deploy" className="border-t">
+        <section id="deploy">
           <div className="site-container site-section grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
             <div>
               <h2 className="display-2">Run it where your documents are</h2>
@@ -197,7 +216,7 @@ export default function HomePage() {
               {TARGETS.map(([name, detail]) => (
                 <div
                   key={name}
-                  className="grid gap-x-6 gap-y-1 border-t py-4 text-[0.9375rem] sm:grid-cols-[12rem_1fr]"
+                  className="grid gap-x-6 gap-y-1 rounded-xl px-5 py-4 text-[0.9375rem] odd:bg-surface-1 sm:grid-cols-[12rem_1fr]"
                 >
                   <dt className="font-medium">{name}</dt>
                   <dd className="text-muted-foreground">{detail}</dd>
@@ -207,7 +226,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="border-t">
+        <section>
           <div className="site-container site-section grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
             <h2 className="display-2">
               It reads documents. It does not verify them.
