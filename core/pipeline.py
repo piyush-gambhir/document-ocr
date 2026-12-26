@@ -29,7 +29,7 @@ from .recovery_budget import recovery_deadline
 from .ead_recovery import recover_ead_fields
 from .npr_extractor import NprLetterFields, extract_npr_letter
 from .nrega_extractor import NregaFields, extract_nrega
-from .ocr_engine import TextRegion, run_band_ocr, run_line_ocr, run_ocr
+from .ocr_engine import TextRegion, run_band_ocr, run_line_ocr, run_ocr, shared_page_reads
 from .page_classifier import classify_passport_page
 from .pan_extractor import PanFields, extract_pan
 from .preprocessor import ImageQualityError, PreprocessResult, enhance_contrast, preprocess
@@ -179,10 +179,12 @@ def _readable_despite_blur(image_input, exc: ImageQualityError) -> PreprocessRes
         prep = preprocess(image_input, blur_threshold=0)
     except ImageQualityError:
         return None
-    mrz = parse_mrz(_extract_targeted_regions(prep.image))
+    probe = _extract_targeted_regions(prep.image)
+    mrz = parse_mrz(probe)
     if not (mrz and mrz.overall_checksum_valid):
         return None
     prep.warnings.append("BLUR_CHECK_OVERRIDDEN_BY_VALID_MRZ")
+    prep.targeted_regions = probe
     return prep
 
 
@@ -264,7 +266,8 @@ def _scan_page_bounded(prep, start, document_type, country, include_evidence, *,
             if result is None:
                 result = _scan_non_passport(prep, start, full_regions=full, try_structured=False)
     else:
-        result = _scan_prepared(prep, start)
+        with shared_page_reads(prep.image):
+            result = _scan_prepared(prep, start)
     if result.issuing_country is None:
         if result.document_type in _NON_PASSPORT_EXTRACTORS:
             result.issuing_country = "IN"
@@ -331,7 +334,9 @@ def _scan_prepared(prep, start):
 
 
 
-        probe = _extract_targeted_regions(prep.image)
+        probe = prep.targeted_regions
+        if probe is None:
+            probe = _extract_targeted_regions(prep.image)
         probe_mrz = parse_mrz(probe)
         probe_valid = bool(probe_mrz and probe_mrz.overall_checksum_valid)
 

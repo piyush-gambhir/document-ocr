@@ -19,7 +19,7 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from .ocr_engine import TextRegion, run_ocr
+from .ocr_engine import TextRegion, run_ocr, shared_page_reads
 
 KYC_LANGS_ENV = "DOCUMENT_OCR_KYC_LANGS"
 SUPPORTED_KYC_LANGS = frozenset(
@@ -99,8 +99,9 @@ def run_kyc_ocr(
         )
 
     regions: list[TextRegion] = []
-    for language in selected:
-        regions.extend(run_ocr(image, lang=language))
+    with shared_page_reads(image):
+        for language in selected:
+            regions.extend(run_ocr(image, lang=language))
     return _deduplicate_regions(regions)
 
 

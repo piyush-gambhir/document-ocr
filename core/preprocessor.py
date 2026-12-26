@@ -52,6 +52,9 @@ class PreprocessResult:
 
     unenhanced_image: np.ndarray | None = field(default=None, repr=False)
 
+    # OCR of the bottom of ``image``, when admitting the image already needed it.
+    targeted_regions: list | None = field(default=None, repr=False)
+
 
 
 
