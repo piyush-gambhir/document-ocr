@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { CodeTabs } from "@/components/code-tabs";
+import { Play } from "@/components/play";
 import { PassportDemo } from "@/components/passport-demo";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -136,15 +137,17 @@ export default function HomePage() {
                 what you do not want to share, then export.
               </p>
             </div>
-            <div className="frame mt-12">
-              <Image
-                src={asset("/review-ui.png")}
-                alt="Review page with the specimen passport on the left and its editable values on the right"
-                width={1400}
-                height={876}
-                className="h-auto w-full"
-              />
-            </div>
+            <Play className="mt-12">
+              <div className="frame m-rise">
+                <Image
+                  src={asset("/review-ui.png")}
+                  alt="Review page with the specimen passport on the left and its editable values on the right"
+                  width={1400}
+                  height={876}
+                  className="h-auto w-full"
+                />
+              </div>
+            </Play>
           </div>
         </section>
 
