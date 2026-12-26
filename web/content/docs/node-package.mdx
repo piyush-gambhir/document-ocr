@@ -35,8 +35,10 @@ If you only use HTTP or Lambda, set `DOCUMENT_OCR_SKIP_PYTHON=1` when you instal
 | `functionName` | none | Function name. Required for `lambda` |
 | `apiKey` | none | Bearer token for `http` |
 | `authHeaders` | none | Function that returns headers for each attempt, for tokens that expire |
-| `timeoutMs` | `30000` | Time limit for each attempt |
+| `timeoutMs` | `65000` for scans, `30000` for other calls | Time limit for each attempt. A value you set applies to every call |
 | `retries` | `2` | Further attempts after a connection problem |
+
+The server stops a scan after 60 seconds, including the time it waits for other scans, and answers `504` with `SCAN_TIMEOUT`. The package does not repeat that scan unless you set `timeoutMs` or `retries`.
 
 ## Methods
 
