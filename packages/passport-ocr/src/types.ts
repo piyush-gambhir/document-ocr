@@ -199,7 +199,12 @@ export interface DocumentOCROptions {
   mode?: ClientMode
   endpoint?: string
   functionName?: string
+  /** Limit for each attempt, for every call. Defaults to 65000 for scans and 30000 for other calls. */
   timeoutMs?: number
+  /**
+   * Further attempts after a transient failure. Defaults to 2. A `504 SCAN_TIMEOUT` from the
+   * OCR server is repeated only if you set `retries` or `timeoutMs`.
+   */
   retries?: number
   apiKey?: string
 

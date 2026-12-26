@@ -308,7 +308,7 @@ The SDK's `mode: 'lambda'` invokes a function that takes `{ "image_base64": "...
 
 ```bash
 cd deploy/lambda
-sam build && sam deploy --guided   # uses Dockerfile.lambda + template.yaml
+DOCKER_BUILDKIT=1 sam build --use-buildkit && sam deploy --guided   # uses Dockerfile.lambda + template.yaml
 ```
 
 The handler ([`deploy/lambda/handler.py`](deploy/lambda/handler.py)) returns the
