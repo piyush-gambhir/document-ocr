@@ -18,7 +18,7 @@ test-ts:
 	cd packages/passport-ocr && npm test
 
 test-ui:
-	node --test tests/javascript/review.test.cjs
+	node --test tests/javascript/*.test.cjs
 
 build:
 	cd packages/passport-ocr && npm run build

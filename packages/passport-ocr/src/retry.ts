@@ -3,6 +3,7 @@ import { HttpError, InputValidationError } from './errors'
 export interface RetryOptions {
   retries: number
   timeoutMs: number
+  retryScanTimeout?: boolean
 }
 
 export function validateRetryOptions({ retries, timeoutMs }: RetryOptions): void {
@@ -14,12 +15,17 @@ export function validateRetryOptions({ retries, timeoutMs }: RetryOptions): void
   }
 }
 
+// The OCR server's own answer; a gateway's 504 carries a different body and stays retryable.
+function isScanTimeout(error: Error): boolean {
+  return error instanceof HttpError && error.status === 504 && error.message === 'SCAN_TIMEOUT'
+}
+
 export async function withRetry<T>(
   fn: (signal: AbortSignal) => Promise<T>,
   options: RetryOptions,
 ): Promise<T> {
   validateRetryOptions(options)
-  const { retries, timeoutMs } = options
+  const { retries, timeoutMs, retryScanTimeout = true } = options
   let lastError: Error | undefined
 
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -42,6 +48,7 @@ export async function withRetry<T>(
       if (lastError instanceof InputValidationError || (lastError instanceof HttpError && !lastError.retryable)) {
         throw lastError
       }
+      if (!retryScanTimeout && isScanTimeout(lastError)) throw lastError
 
     } finally {
       clearTimeout(timeout)
