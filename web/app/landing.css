@@ -1,18 +1,18 @@
 /* Marketing pages: neutral surfaces, one accent, the product as the picture. */
 @layer components {
   .display-1 {
-    font-size: clamp(2.875rem, 7.4vw, 6.25rem);
-    line-height: 0.98;
-    letter-spacing: -0.055em;
-    font-weight: 600;
+    font-size: clamp(2.5rem, 5.4vw, 4.25rem);
+    line-height: 1.04;
+    letter-spacing: -0.042em;
+    font-weight: 500;
     text-wrap: balance;
   }
 
   .display-2 {
-    font-size: clamp(2.25rem, 4.8vw, 3.875rem);
-    line-height: 1.02;
-    letter-spacing: -0.048em;
-    font-weight: 600;
+    font-size: clamp(2.125rem, 4.2vw, 3.375rem);
+    line-height: 1.06;
+    letter-spacing: -0.042em;
+    font-weight: 500;
     text-wrap: balance;
   }
 
@@ -20,13 +20,13 @@
     font-size: 1.25rem;
     line-height: 1.3;
     letter-spacing: -0.022em;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .lead {
-    font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
-    line-height: 1.5;
-    letter-spacing: -0.014em;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    letter-spacing: -0.008em;
     color: var(--muted-foreground);
     text-wrap: pretty;
   }
@@ -43,24 +43,14 @@
   .tile-card {
     border-radius: 0.625rem;
     background: var(--surface-2);
-    box-shadow:
-      0 0 0 1px color-mix(in oklab, var(--foreground) 7%, transparent),
-      0 24px 48px -20px rgb(0 0 0 / 0.35);
+    box-shadow: 0 24px 48px -20px rgb(0 0 0 / 0.5);
   }
 
   /* A product window. */
   .frame {
     overflow: hidden;
-    border: 1px solid var(--border);
     border-radius: 1.25rem;
     background: var(--surface-2);
-    box-shadow:
-      0 1px 2px rgb(0 0 0 / 0.03),
-      0 24px 60px -30px rgb(0 0 0 / 0.45);
-  }
-
-  .dark .frame {
-    box-shadow: none;
   }
 
   .segment {
@@ -72,16 +62,18 @@
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--muted-foreground);
-    transition: color 120ms, background-color 120ms;
+    transition:
+      color 120ms,
+      background-color 120ms;
   }
 
   .segment:hover {
     color: var(--foreground);
   }
 
-  .segment[aria-pressed='true'] {
-    background: var(--surface-3);
-    color: var(--foreground);
+  .segment[aria-pressed="true"] {
+    background: var(--foreground);
+    color: var(--background);
   }
 
   .segment:focus-visible {
@@ -134,7 +126,7 @@ figure.shiki > div:first-child:has(button) + div {
   letter-spacing: -0.022em;
 }
 
-#nd-sidebar a[data-active='true'] {
+#nd-sidebar a[data-active="true"] {
   background: var(--surface-3);
   color: var(--foreground);
   font-weight: 500;
@@ -211,90 +203,10 @@ figure.shiki > div:first-child:has(button) + div {
   }
 }
 
-/* One solid colour carries the site: hero, tiles and footer. */
+/* One solid colour carries the site: tiles and footer. */
 :root {
-  --hero: oklch(0.83 0.085 338);
-  --hero-ink: #14161a;
-}
-
-.dark {
   --hero: oklch(0.3 0.09 335);
   --hero-ink: #ffffff;
-}
-
-.sky {
-  position: relative;
-  isolation: isolate;
-  overflow-x: clip;
-  color: var(--hero-ink);
-}
-
-/* Reaches up under the header. */
-.sky::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -4rem 0 0;
-  background: var(--hero);
-}
-
-.hero-text {
-  color: color-mix(in oklab, var(--hero-ink) 84%, var(--hero));
-}
-
-.hero-stage {
-  animation: stage-in 900ms 160ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
-}
-
-.rise {
-  display: inline-block;
-  overflow: clip;
-  overflow-clip-margin: 0.14em;
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
-}
-
-.rise > span {
-  display: inline-block;
-  animation: rise 800ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
-}
-
-@keyframes rise {
-  from {
-    transform: translateY(115%);
-  }
-}
-
-@keyframes stage-in {
-  from {
-    opacity: 0;
-    transform: translateY(3rem) scale(0.985);
-  }
-}
-
-/* A dark section that opens to full width as it scrolls in. */
-.band {
-  background: var(--band, #121316);
-  color: #f4f4f5;
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .band {
-      animation: band-open linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
-  }
-}
-
-@keyframes band-open {
-  from {
-    clip-path: inset(0 4% round 2.5rem);
-  }
-  to {
-    clip-path: inset(0 0 round 0rem);
-  }
 }
 
 .site-footer {
@@ -312,28 +224,111 @@ figure.shiki > div:first-child:has(button) + div {
   white-space: nowrap;
 }
 
-.sky .lead {
-  text-wrap: balance;
-  color: color-mix(in oklab, var(--hero-ink) 84%, var(--hero));
-}
-
-.sky .frame {
-  border-color: transparent;
+/* The first screen: a slow glow, reaching up under the header. */
+.sky {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  margin-top: -4rem;
+  padding-top: 4rem;
+  background: var(--background);
   color: var(--foreground);
 }
 
-.sky .btn-secondary {
-  border-color: color-mix(in oklab, var(--hero-ink) 30%, transparent);
-  background: transparent;
+.sky::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(58rem, 100%);
+  background: url("../public/sky.jpg") center / cover;
+  mask-image: linear-gradient(#000 45%, transparent);
+  will-change: transform;
+  animation: sky-drift 24s ease-in-out infinite alternate;
 }
 
-.sky .btn-secondary:hover {
-  background: color-mix(in oklab, var(--hero-ink) 8%, transparent);
+@keyframes sky-drift {
+  from {
+    transform: scale(1.12) translateX(-4%);
+  }
+  to {
+    transform: scale(1.2) translateX(4%);
+  }
 }
 
-.band.dark {
-  --background: #121316;
-  --surface-1: #17181b;
-  --surface-2: #1b1c20;
-  --surface-3: #26272c;
+@media (prefers-reduced-motion: reduce) {
+  .sky::before {
+    animation: none;
+  }
+}
+
+/* Cards spread over the bottom of the hero. They pass behind the words. */
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.hero-copy a {
+  pointer-events: auto;
+}
+
+.fan {
+  --card: clamp(11rem, 21.5vw, 21rem);
+  --ratio: 1.36;
+  container-type: inline-size;
+  position: relative;
+  height: calc(var(--card) * var(--ratio) * 1.02);
+}
+
+.fan-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--card);
+  height: calc(var(--card) * var(--ratio));
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: #17181c;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  box-shadow: 0 0 1.25rem rgb(0 0 0 / 0.35);
+  transform: translate(
+      calc(-50% + var(--x) * 100cqw),
+      calc(var(--y) * var(--card) * var(--ratio))
+    )
+    rotate(var(--turn));
+}
+
+.fan-card:active {
+  cursor: grabbing;
+}
+
+.fan-card > * {
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .fan {
+    --card: 43vw;
+    height: calc(var(--card) * var(--ratio) * 1.72);
+  }
+
+  .fan-card {
+    transform: translate(
+        calc(-50% + var(--tall-x) * 100cqw),
+        calc(var(--tall-y) * var(--card) * var(--ratio))
+      )
+      rotate(var(--tall-turn));
+  }
+}
+
+/* Without lines, panels need a clearer shade of their own. */
+#nd-page figure.shiki,
+#nd-sidebar button[data-search-full] {
+  background: var(--surface-2);
 }
