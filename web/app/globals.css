@@ -194,13 +194,13 @@
 @layer components {
   .site-container {
     width: 100%;
-    max-width: 74rem;
+    max-width: 80rem;
     margin-inline: auto;
     padding-inline: clamp(1rem, 4vw, 2.5rem);
   }
 
   .site-section {
-    padding-block: clamp(3.5rem, 7vw, 5rem);
+    padding-block: clamp(5rem, 10vw, 8.5rem);
   }
 
   .focus-ring:focus-visible {
