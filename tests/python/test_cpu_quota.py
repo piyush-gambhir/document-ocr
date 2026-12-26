@@ -51,6 +51,14 @@ def test_cpu_quota(tmp_path, listed, files, expected):
     assert cpu_quota(tmp_path / 'self', root) == expected
 
 
+def test_cpu_quota_relative_to_mount_root(tmp_path):
+    root = tmp_path / 'cgroup'
+    _write(root, {'cpu/worker/cpu.cfs_quota_us': '100000', 'cpu/worker/cpu.cfs_period_us': '100000'})
+    (tmp_path / 'cgroup.list').write_text('4:cpu:/docker/x/worker\n')
+    (tmp_path / 'mountinfo').write_text(f'12 5 0:4 /docker/x {root}/cpu rw - cgroup cgroup rw,cpu\n')
+    assert cpu_quota(tmp_path / 'cgroup.list', root) == 1.0
+
+
 def test_no_cgroup_files_means_no_quota(tmp_path):
     """macOS and Windows have neither path; an unreadable one behaves the same."""
     assert cpu_quota(tmp_path / 'missing', tmp_path / 'missing') is None
@@ -71,6 +79,7 @@ def test_physical_cores_counts_sibling_groups(tmp_path):
     (2.0, 1, 4, 1),     # pinned to one CPU
     (4.0, 8, 4, None),  # not below ONNX Runtime's own default
     (16.0, 8, 4, None),
+    (16.0, 2, 8, None),
     (2.0, 8, 0, None),  # default unknown, so never risk raising it
 ])
 def test_quota_threads(monkeypatch, quota, visible, cores, expected):

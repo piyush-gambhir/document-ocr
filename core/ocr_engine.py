@@ -89,6 +89,12 @@ def cpu_quota(proc_cgroup: Path = _PROC_CGROUP, root: Path = _CGROUP_ROOT) -> fl
     Inside a container the listed path may not exist under the mount; the walk
     then still ends at the mount root, which is the container's own group.
     """
+    mount_roots = {}
+    for entry in _read(proc_cgroup.with_name("mountinfo")).splitlines():
+        fields = entry.split()
+        if len(fields) >= 6:
+            mount_roots[Path(fields[4])] = PurePosixPath(fields[3])
+
     quotas = []
     for line in _read(proc_cgroup).splitlines():
         fields = line.split(":", 2)  # hierarchy:controllers:path
@@ -101,10 +107,14 @@ def cpu_quota(proc_cgroup: Path = _PROC_CGROUP, root: Path = _CGROUP_ROOT) -> fl
             mounts, read_quota = [root / "cpu", root / controllers], _v1_quota
         else:
             continue
-        path = PurePosixPath(name.lstrip("/"))
-        # A group outside the cgroup namespace is listed as "/../x"; only the root is visible.
-        groups = [PurePosixPath()] if ".." in path.parts else [path, *path.parents]
-        quotas += [read_quota(mount / group) for mount in mounts for group in groups]
+        for mount in set(mounts):
+            # A bind mount can expose only a subtree of the host hierarchy.
+            membership = PurePosixPath(name)
+            base = mount_roots.get(mount, PurePosixPath("/"))
+            path = PurePosixPath()
+            if ".." not in membership.parts and membership.is_relative_to(base):
+                path = membership.relative_to(base)
+            quotas.extend(read_quota(mount / group) for group in (path, *path.parents))
     return min((quota for quota in quotas if quota is not None), default=None)
 
 
@@ -127,8 +137,10 @@ def quota_threads() -> int | None:
     quota = cpu_quota()
     if quota is None:
         return None
-    threads = max(1, min(int(quota), os.process_cpu_count() or 1))
-    return threads if threads < _physical_cores() else None
+    cores = _physical_cores()
+    if cores <= 1 or quota >= cores:
+        return None
+    return max(1, min(int(quota), os.process_cpu_count() or 1))
 
 
 def _thread_params() -> dict[str, int]:
