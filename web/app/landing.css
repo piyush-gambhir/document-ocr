@@ -1,8 +1,8 @@
 /* Marketing pages: neutral surfaces, one accent, the product as the picture. */
 @layer components {
   .display-1 {
-    font-size: clamp(2.25rem, 4.4vw, 3.375rem);
-    line-height: 1.08;
+    font-size: clamp(2.5rem, 5.4vw, 4.25rem);
+    line-height: 1.04;
     letter-spacing: -0.042em;
     font-weight: 500;
     text-wrap: balance;
@@ -171,4 +171,99 @@ figure.shiki > div:first-child:has(button) + div {
   background: var(--surface-3);
   color: var(--foreground);
   font-weight: 500;
+}
+
+/* Small scenes: <Play> starts these on scroll, and --d sets each one's delay. */
+.play-on {
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.play-wait :is(.m-rise, .m-pop) {
+  opacity: 0;
+}
+
+.play-wait .m-type {
+  clip-path: inset(0 100% 0 0);
+}
+
+.play-on .m-rise {
+  animation: m-rise 700ms var(--ease) var(--d, 0ms) both;
+}
+
+.play-on .m-pop {
+  animation: m-pop 420ms var(--ease) var(--d, 0ms) both;
+}
+
+.play-on .m-type {
+  animation: m-type 900ms steps(18, end) var(--d, 0ms) both;
+}
+
+/* The sky drifts, slowly enough to miss. */
+.sky {
+  overflow-x: clip;
+}
+
+.sky::before {
+  animation: sky-drift 24s ease-in-out infinite alternate;
+}
+
+@keyframes m-rise {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+}
+
+@keyframes m-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes m-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes sky-drift {
+  from {
+    transform: scale(1.12) translateX(-4%);
+  }
+  to {
+    transform: scale(1.2) translateX(4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky::before {
+    animation: none;
+  }
+}
+
+/* A scanner passes over the document each time the reading starts again. */
+.scan-beam {
+  opacity: 0;
+  animation: scan-beam 1900ms cubic-bezier(0.45, 0, 0.55, 1) 250ms;
+}
+
+@keyframes scan-beam {
+  0% {
+    opacity: 1;
+    transform: translateY(-260px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(1040px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-beam {
+    display: none;
+  }
 }

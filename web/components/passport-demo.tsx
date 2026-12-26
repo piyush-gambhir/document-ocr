@@ -85,6 +85,7 @@ const FIELDS: Field[] = [
 
 export function PassportDemo() {
   const [active, setActive] = useState(0);
+  const [pass, setPass] = useState(0);
   const [touched, setTouched] = useState(false);
   const [visible, setVisible] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -103,12 +104,13 @@ export function PassportDemo() {
   useEffect(() => {
     if (touched || !visible) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(
-      () => setActive((index) => (index + 1) % FIELDS.length),
-      1400,
-    );
-    return () => clearInterval(timer);
-  }, [touched, visible]);
+    const timer = setTimeout(() => {
+      const next = (active + 1) % FIELDS.length;
+      if (next === 0) setPass((count) => count + 1);
+      setActive(next);
+    }, 1400);
+    return () => clearTimeout(timer);
+  }, [active, touched, visible]);
 
   const choose = (index: number) => {
     setTouched(true);
@@ -151,6 +153,30 @@ export function PassportDemo() {
               />
             );
           })}
+          <defs>
+            <linearGradient id="beam" x1="0" x2="0" y1="0" y2="1">
+              <stop
+                offset="0"
+                stopColor="oklch(0.65 0.22 330)"
+                stopOpacity="0"
+              />
+              <stop
+                offset="1"
+                stopColor="oklch(0.65 0.22 330)"
+                stopOpacity="0.45"
+              />
+            </linearGradient>
+          </defs>
+          <g key={pass} className="scan-beam">
+            <rect x="86" y="78" width="1468" height="250" fill="url(#beam)" />
+            <rect
+              x="86"
+              y="324"
+              width="1468"
+              height="6"
+              fill="oklch(0.6 0.24 330)"
+            />
+          </g>
           {FIELDS.map((item, index) =>
             item.boxes.map(([x, y, width, height]) => (
               <rect
