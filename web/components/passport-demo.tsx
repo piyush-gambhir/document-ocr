@@ -85,6 +85,7 @@ const FIELDS: Field[] = [
 
 export function PassportDemo() {
   const [active, setActive] = useState(0);
+  const [pass, setPass] = useState(0);
   const [touched, setTouched] = useState(false);
   const [visible, setVisible] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -103,12 +104,13 @@ export function PassportDemo() {
   useEffect(() => {
     if (touched || !visible) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(
-      () => setActive((index) => (index + 1) % FIELDS.length),
-      1400,
-    );
-    return () => clearInterval(timer);
-  }, [touched, visible]);
+    const timer = setTimeout(() => {
+      const next = (active + 1) % FIELDS.length;
+      if (next === 0) setPass((count) => count + 1);
+      setActive(next);
+    }, 1400);
+    return () => clearTimeout(timer);
+  }, [active, touched, visible]);
 
   const choose = (index: number) => {
     setTouched(true);
@@ -117,12 +119,12 @@ export function PassportDemo() {
 
   return (
     <figure ref={root}>
-      <div className="frame">
+      <div className="frame grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <svg
           viewBox="86 78 1468 1030"
           role="img"
           aria-label={`Fictional passport from Utopia, marked as a specimen. Highlighted: ${field.name}`}
-          className="block w-full border-b"
+          className="block w-full"
         >
           <image
             href={asset("/specimen-passport.png")}
@@ -151,6 +153,30 @@ export function PassportDemo() {
               />
             );
           })}
+          <defs>
+            <linearGradient id="beam" x1="0" x2="0" y1="0" y2="1">
+              <stop
+                offset="0"
+                stopColor="oklch(0.65 0.22 330)"
+                stopOpacity="0"
+              />
+              <stop
+                offset="1"
+                stopColor="oklch(0.65 0.22 330)"
+                stopOpacity="0.45"
+              />
+            </linearGradient>
+          </defs>
+          <g key={pass} className="scan-beam">
+            <rect x="86" y="78" width="1468" height="250" fill="url(#beam)" />
+            <rect
+              x="86"
+              y="324"
+              width="1468"
+              height="6"
+              fill="oklch(0.6 0.24 330)"
+            />
+          </g>
           {FIELDS.map((item, index) =>
             item.boxes.map(([x, y, width, height]) => (
               <rect
@@ -168,31 +194,33 @@ export function PassportDemo() {
           )}
         </svg>
 
-        <ul className="grid grid-cols-2 gap-1 p-2 sm:grid-cols-3">
-          {FIELDS.map((item, index) => (
-            <li key={item.name}>
-              <button
-                type="button"
-                aria-pressed={index === active}
-                onMouseEnter={() => choose(index)}
-                onFocus={() => choose(index)}
-                onClick={() => choose(index)}
-                className="w-full cursor-pointer rounded-md px-3 py-2 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-brand-soft"
-              >
-                <span className="block font-mono text-[0.6875rem] text-muted-foreground">
-                  {item.name}
-                </span>
-                <span className="mt-0.5 block text-sm font-medium tabular-nums">
-                  {item.value}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t px-5 py-3.5 text-sm">
-          <span className="text-muted-foreground">Read from</span>
-          <span>{field.source}</span>
-        </p>
+        <div className="flex flex-col justify-between gap-2 p-2 sm:p-3">
+          <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:flex-1 lg:auto-rows-fr lg:grid-cols-2">
+            {FIELDS.map((item, index) => (
+              <li key={item.name}>
+                <button
+                  type="button"
+                  aria-pressed={index === active}
+                  onMouseEnter={() => choose(index)}
+                  onFocus={() => choose(index)}
+                  onClick={() => choose(index)}
+                  className="size-full cursor-pointer rounded-lg px-3 py-2 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-brand-soft"
+                >
+                  <span className="block font-mono text-[0.6875rem] text-muted-foreground">
+                    {item.name}
+                  </span>
+                  <span className="mt-0.5 block text-sm font-medium tabular-nums">
+                    {item.value}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 rounded-lg bg-surface-3 px-3 py-3 text-sm">
+            <span className="text-muted-foreground">Read from</span>
+            <span>{field.source}</span>
+          </p>
+        </div>
       </div>
       <figcaption className="mt-3 text-sm text-muted-foreground">
         Fictional specimen from the ICAO passport standard.
