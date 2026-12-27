@@ -1,3 +1,4 @@
+import { CopyFallback } from "@/components/docs/copy-fallback";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           {children}
         </RootProvider>
+        <CopyFallback />
       </body>
     </html>
   );

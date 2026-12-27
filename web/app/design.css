@@ -437,3 +437,144 @@ html:root {
     min-height: 40px;
   }
 }
+
+:root {
+  --canvas: #f8f9fa;
+  --ink: #1b1c20;
+  --rail: #f0f1f3;
+  --paper: #fff;
+  --field: #f0f1f3;
+  --wash: transparent;
+  --tint: #e4e6ea;
+}
+.product-banner {
+  background: transparent;
+  padding: 0;
+  gap: 12px;
+}
+.product-banner h1 {
+  font:
+    600 clamp(28px, 3vw, 42px)/1.12 HomeSans,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+:where(.workrail, aside) a[aria-current="page"] {
+  background: white;
+  color: var(--ink);
+}
+/* Documentation uses the console's reading and navigation surfaces. */
+#nd-docs-layout {
+  --color-fd-muted: #eff1f4;
+  --color-fd-secondary: #eff1f4;
+  --color-fd-muted-foreground: #565e69;
+}
+#nd-sidebar a[data-active] {
+  min-height: 36px;
+  font-size: 14px;
+}
+#nd-sidebar a[data-active="true"] {
+  background: white;
+  color: var(--ink);
+  font-weight: 650;
+}
+#nd-sidebar a[data-active="true"] svg {
+  color: #d23b12;
+}
+#nd-sidebar p {
+  margin-top: 14px;
+  margin-bottom: 3px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #59616d;
+}
+#nd-sidebar button:has(kbd) {
+  background: white;
+  min-height: 38px;
+}
+#nd-sidebar kbd {
+  background: var(--field);
+}
+#nd-page {
+  padding-top: clamp(20px, 3vw, 44px);
+  gap: 18px;
+}
+#nd-page .docs-heading h1 {
+  font:
+    600 clamp(30px, 3vw, 42px)/1.12 HomeSans,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+#nd-page .docs-heading p {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 10px 0 0;
+  color: var(--muted-foreground);
+}
+#nd-page .prose {
+  font-size: 15px;
+  line-height: 1.72;
+  overflow-wrap: anywhere;
+}
+#nd-page .prose h2 {
+  margin-top: 1.65em;
+  margin-bottom: 0.65em;
+  font:
+    650 23px/1.25 HomeSans,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+#nd-page .prose h2:first-child {
+  margin-top: 0.65em;
+}
+#nd-page .prose h3 {
+  font-size: 18px;
+}
+#nd-page .prose table {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+}
+#nd-page .prose :is(th, td) {
+  padding: 12px;
+  vertical-align: top;
+}
+#nd-page .prose th {
+  background: var(--field);
+}
+#nd-page .prose td code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#nd-page .prose figure.shiki {
+  border-radius: 14px;
+  box-shadow: none;
+  background: white;
+}
+#nd-page .prose figure.shiki pre {
+  line-height: 1.65;
+}
+#nd-page .prose a:has(h3) {
+  background: white;
+  border-radius: 14px;
+  box-shadow: none;
+  transition:
+    background 0.2s,
+    translate 0.25s var(--snap);
+}
+#nd-page .prose a:has(h3):hover {
+  background: #edf0f3;
+  translate: 0 -2px;
+}
+@media (max-width: 660px) {
+  #nd-page .prose :is(th, td) {
+    padding: 9px;
+    overflow-wrap: anywhere;
+  }
+  #nd-page .prose table {
+    font-size: 13px;
+  }
+}

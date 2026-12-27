@@ -1,3 +1,4 @@
+import { site } from "@/lib/site";
 import {
   ScanText,
   IdCard,
@@ -5,6 +6,7 @@ import {
   Braces,
   ArrowRight,
   ArrowUpRight,
+  Server,
   Plus,
 } from "lucide-react";
 import { HomeSearch, HomeNav, HomeMotion } from "./home-search";
@@ -79,7 +81,7 @@ export default function HomePage() {
               <Link href="#review">Review</Link>
 
               <Link href="/docs">Docs</Link>
-              <Link href="#faq">FAQ</Link>
+              <Link href="/docs/deployment">Self-host</Link>
               <HomeSearch
                 items={[
                   {
@@ -94,13 +96,22 @@ export default function HomePage() {
                   { title: "Deployment", href: "/docs/deployment" },
                 ]}
               />
-              <a href="#demo" className={styles.demoLink}>
-                Try the demo <ArrowUpRight />
+              <a href={site.repository} className={styles.demoLink}>
+                GitHub <ArrowUpRight />
               </a>
             </HomeNav>
+            <div className={styles.mobileLinks}>
+              <Link href="/docs/deployment">
+                <Server size={17} />
+                Self-host
+              </Link>
+              <a href={site.repository}>
+                GitHub <ArrowUpRight size={17} />
+              </a>
+            </div>
             <div className={styles.pitch}>
               <div>
-                <h1>Read the fine print</h1>
+                <h1>Open-source OCR for ID documents</h1>
                 <p>
                   Extract names, dates and document numbers from passports and
                   IDs. Check every field against the original scan on your own

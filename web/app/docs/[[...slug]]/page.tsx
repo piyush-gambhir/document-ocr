@@ -19,8 +19,7 @@ export default async function Page(props: {
 
   return (
     <DocsPage toc={toc} full={page.data.full}>
-      <header className="product-banner">
-        <span className="product-label">Document OCR docs</span>
+      <header className="docs-heading">
         <DocsTitle>{page.data.title}</DocsTitle>
         <DocsDescription>{page.data.description}</DocsDescription>
       </header>

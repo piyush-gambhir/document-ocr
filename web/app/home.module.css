@@ -668,3 +668,26 @@
 .landing .palette :focus-visible {
   outline-color: #5742ce;
 }
+
+.mobileLinks {
+  display: none;
+}
+@media (max-width: 850px) {
+  .mobileLinks {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: 550;
+  }
+  .mobileLinks a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .pitch {
+    margin-top: 20px;
+  }
+}
