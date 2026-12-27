@@ -19,8 +19,10 @@ export default async function Page(props: {
 
   return (
     <DocsPage toc={toc} full={page.data.full}>
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
+      <header className="docs-heading">
+        <DocsTitle>{page.data.title}</DocsTitle>
+        <DocsDescription>{page.data.description}</DocsDescription>
+      </header>
       <DocsBody>
         <MDX components={getMDXComponents()} />
       </DocsBody>
