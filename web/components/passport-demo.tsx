@@ -1,229 +1,138 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { asset } from "@/lib/asset";
+import styles from "./passport-demo.module.css";
 
 type Box = [x: number, y: number, width: number, height: number];
-
-type Field = {
-  name: string;
-  value: string;
-  source: string;
-  boxes: Box[];
-};
-
-// Pixel positions in specimen-passport.png, which is 1640 × 1196.
-const MRZ_START = 135;
-const MRZ_STEP = 31.35;
-const mrz = (row: 0 | 1, from: number, length: number): Box => [
-  MRZ_START + from * MRZ_STEP - 5,
-  row === 0 ? 972 : 1038,
-  length * MRZ_STEP,
-  56,
+// Coordinates in the State Department's 800 × 1090 specimen spread.
+const zone = (row: number, start: number, count: number): Box => [
+  62 + start * 15.5,
+  951 + row * 44,
+  count * 15.5,
+  25,
 ];
-
-const CHECKED = "Machine-readable zone, check digit passed";
-const ZONE = "Machine-readable zone";
-const PRINTED = "Printed text";
-
-const FIELDS: Field[] = [
+const fields: { label: string; value: string; boxes: Box[] }[] = [
   {
-    name: "surname",
-    value: "ERIKSSON",
-    source: ZONE,
-    boxes: [[490, 349, 180, 46], mrz(0, 5, 8)],
+    label: "Surname",
+    value: "TRAVELER",
+    boxes: [[245, 662, 104, 23], zone(0, 5, 8)],
   },
   {
-    name: "givenNames",
-    value: "ANNA MARIA",
-    source: ZONE,
-    boxes: [[490, 449, 224, 46], mrz(0, 15, 10)],
+    label: "Given name",
+    value: "HAPPY",
+    boxes: [[245, 697, 69, 22], zone(0, 15, 5)],
   },
   {
-    name: "passportNumber",
-    value: "L898902C3",
-    source: CHECKED,
-    boxes: [[820, 249, 204, 46], mrz(1, 0, 9)],
+    label: "Passport number",
+    value: "E00007734",
+    boxes: [[522, 614, 139, 29], zone(1, 0, 9)],
   },
   {
-    name: "nationality",
-    value: "UTO",
-    source: ZONE,
-    boxes: [[490, 549, 166, 46], mrz(1, 10, 3)],
+    label: "Date of birth",
+    value: "05 Feb 1965",
+    boxes: [[284, 765, 123, 23], zone(1, 13, 6)],
+  },
+  { label: "Issued", value: "15 Oct 2020", boxes: [[284, 861, 122, 22]] },
+  {
+    label: "Expires",
+    value: "14 Oct 2030",
+    boxes: [[284, 894, 122, 22], zone(1, 21, 6)],
   },
   {
-    name: "dateOfBirth",
-    value: "1974-08-12",
-    source: CHECKED,
-    boxes: [[490, 649, 226, 46], mrz(1, 13, 6)],
+    label: "Nationality",
+    value: "USA",
+    boxes: [[282, 736, 217, 18], zone(1, 10, 3)],
   },
+  { label: "Sex", value: "F", boxes: [[285, 797, 16, 22], zone(1, 20, 1)] },
   {
-    name: "sex",
-    value: "F",
-    source: ZONE,
-    boxes: [[960, 649, 40, 46], mrz(1, 20, 1)],
-  },
-  {
-    name: "expiryDate",
-    value: "2012-04-15",
-    source: CHECKED,
-    boxes: [[960, 849, 218, 46], mrz(1, 21, 6)],
-  },
-  {
-    name: "issueDate",
-    value: "16 APR 2007",
-    source: PRINTED,
-    boxes: [[490, 849, 218, 46]],
-  },
-  {
-    name: "placeOfBirth",
-    value: "ZENITH",
-    source: PRINTED,
-    boxes: [[490, 749, 140, 46]],
+    label: "Place of birth",
+    value: "Washington, D.C., U.S.A.",
+    boxes: [[285, 829, 259, 22]],
   },
 ];
-
 export function PassportDemo() {
-  const [active, setActive] = useState(0);
-  const [pass, setPass] = useState(0);
-  const [touched, setTouched] = useState(false);
-  const [visible, setVisible] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const field = FIELDS[active];
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(entry.isIntersecting),
-      { threshold: 0.35 },
-    );
-    if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
-  }, []);
-
-  // Reads one value after another until someone takes over.
-  useEffect(() => {
-    if (touched || !visible) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setTimeout(() => {
-      const next = (active + 1) % FIELDS.length;
-      if (next === 0) setPass((count) => count + 1);
-      setActive(next);
-    }, 1400);
-    return () => clearTimeout(timer);
-  }, [active, touched, visible]);
-
-  const choose = (index: number) => {
-    setTouched(true);
-    setActive(index);
-  };
-
+  const [active, choose] = useState(0);
+  const field = fields[active];
   return (
-    <figure ref={root}>
-      <div className="frame grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+    <figure id="demo" className={styles.demo}>
+      <div className={styles.viewer}>
         <svg
-          viewBox="86 78 1468 1030"
+          viewBox="30 537 749 510"
           role="img"
-          aria-label={`Fictional passport from Utopia, marked as a specimen. Highlighted: ${field.name}`}
-          className="block w-full"
+          aria-label={`U.S. passport specimen with ${field.label.toLowerCase()} highlighted`}
         >
           <image
-            href={asset("/specimen-passport.png")}
-            width="1640"
-            height="1196"
-            preserveAspectRatio="none"
+            href={asset("/us-passport-specimen.jpg")}
+            width="800"
+            height="1090"
           />
-          {/* One highlight per place, which glides between values. */}
           {[0, 1].map((slot) => {
-            const box = field.boxes[slot] ?? field.boxes[0];
+            const [x, y, width, height] = field.boxes[slot] ?? field.boxes[0];
             return (
               <rect
                 key={slot}
-                rx="5"
-                fill="oklch(0.6 0.2 330)"
-                fillOpacity="0.16"
-                stroke="oklch(0.5 0.19 330)"
-                strokeWidth="4"
+                rx="4"
+                fill="#ffca37"
+                fillOpacity=".32"
+                stroke="#ad4200"
+                strokeWidth="2.5"
                 style={{
-                  x: box[0] - 6,
-                  y: box[1] - 4,
-                  width: box[2] + 12,
-                  height: box[3] + 8,
-                  transition: "all 420ms cubic-bezier(0.3, 0.9, 0.2, 1)",
+                  x: x - 2,
+                  y: y - 2,
+                  width: width + 4,
+                  height: height + 4,
+                  opacity: field.boxes[slot] ? 1 : 0,
                 }}
               />
             );
           })}
-          <defs>
-            <linearGradient id="beam" x1="0" x2="0" y1="0" y2="1">
-              <stop
-                offset="0"
-                stopColor="oklch(0.65 0.22 330)"
-                stopOpacity="0"
-              />
-              <stop
-                offset="1"
-                stopColor="oklch(0.65 0.22 330)"
-                stopOpacity="0.45"
-              />
-            </linearGradient>
-          </defs>
-          <g key={pass} className="scan-beam">
-            <rect x="86" y="78" width="1468" height="250" fill="url(#beam)" />
-            <rect
-              x="86"
-              y="324"
-              width="1468"
-              height="6"
-              fill="oklch(0.6 0.24 330)"
-            />
-          </g>
-          {FIELDS.map((item, index) =>
-            item.boxes.map(([x, y, width, height]) => (
+          {fields.map(({ boxes, label }, i) =>
+            boxes.map(([x, y, width, height]) => (
               <rect
-                key={`${item.name}-${y}`}
+                key={label + y}
                 x={x}
                 y={y}
                 width={width}
                 height={height}
                 fill="transparent"
-                onMouseEnter={() => choose(index)}
-                onClick={() => choose(index)}
+                onMouseEnter={() => choose(i)}
+                onClick={() => choose(i)}
                 className="cursor-pointer"
               />
             )),
           )}
         </svg>
-
-        <div className="flex flex-col justify-between gap-2 p-2 sm:p-3">
-          <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:flex-1 lg:auto-rows-fr lg:grid-cols-2">
-            {FIELDS.map((item, index) => (
-              <li key={item.name}>
-                <button
-                  type="button"
-                  aria-pressed={index === active}
-                  onMouseEnter={() => choose(index)}
-                  onFocus={() => choose(index)}
-                  onClick={() => choose(index)}
-                  className="size-full cursor-pointer rounded-lg px-3 py-2 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-brand-soft"
-                >
-                  <span className="block font-mono text-[0.6875rem] text-muted-foreground">
-                    {item.name}
-                  </span>
-                  <span className="mt-0.5 block text-sm font-medium tabular-nums">
-                    {item.value}
-                  </span>
-                </button>
-              </li>
+        <div className={styles.panel}>
+          <h2>Passport fields</h2>
+          <p>Choose a value to find it on the scan.</p>
+          <div className={styles.values}>
+            {fields.map(({ label, value }, i) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={active === i}
+                onFocus={() => choose(i)}
+                onMouseEnter={() => choose(i)}
+                onClick={() => choose(i)}
+              >
+                <span>{label}</span>
+                <strong>{value}</strong>
+              </button>
             ))}
-          </ul>
-          <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 rounded-lg bg-surface-3 px-3 py-3 text-sm">
-            <span className="text-muted-foreground">Read from</span>
-            <span>{field.source}</span>
+          </div>
+          <p aria-live="polite">
+            {field.boxes.length === 2
+              ? "Printed text and machine-readable zone"
+              : "Printed text only"}
           </p>
         </div>
       </div>
-      <figcaption className="mt-3 text-sm text-muted-foreground">
-        Fictional specimen from the ICAO passport standard.
+      <figcaption>
+        U.S. Department of State ·{" "}
+        <a href="https://commons.wikimedia.org/wiki/File:United_States_Next_Generation_Passport_signature_and_biodata_page.jpg">
+          Public passport specimen ↗
+        </a>
       </figcaption>
     </figure>
   );
