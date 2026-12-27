@@ -1,14 +1,22 @@
+import {
+  ScanText,
+  IdCard,
+  ShieldCheck,
+  Braces,
+  ArrowRight,
+  ArrowUpRight,
+  Plus,
+} from "lucide-react";
+import { HomeSearch, HomeNav, HomeMotion } from "./home-search";
+import styles from "./home.module.css";
 import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc";
 import Image from "next/image";
 import Link from "next/link";
 
-import { CardFan } from "@/components/card-fan";
 import { CodeTabs } from "@/components/code-tabs";
 import { Play } from "@/components/play";
 import { PassportDemo } from "@/components/passport-demo";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
-import { SPECIMENS } from "@/components/specimen-card";
 import { DOCUMENT_GROUPS } from "@/lib/documents";
 import { asset } from "@/lib/asset";
 
@@ -58,40 +66,126 @@ const TARGETS = [
 export default function HomePage() {
   return (
     <>
-      <SiteHeader />
       <main className="flex-1">
-        <section className="sky">
-          <div className="hero-copy site-container flex flex-col items-center pt-14 text-center">
-            <h1 className="display-1 max-w-3xl">Turn ID documents into data</h1>
-            <p className="lead mt-5 max-w-lg">
-              Give it a photo, a scan or a PDF. It runs on your own machine and
-              returns names, numbers and dates as JSON.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/docs/quickstart" className="btn btn-primary">
-                Get started
+        <div data-homepage className={styles.landing}>
+          <header className={styles.hero} id="home">
+            <HomeMotion />
+            <HomeNav>
+              <Link href="#documents">Documents</Link>
+              <Link href="#review">Review</Link>
+              <Link className={styles.brand} href="#home">
+                <ScanText />
+                Document OCR
               </Link>
-              <Link href="/docs/api-reference" className="btn btn-secondary">
-                API reference
+              <Link href="/docs">Docs</Link>
+              <Link href="#faq">FAQ</Link>
+            </HomeNav>
+            <div className={styles.orbit}>
+              <HomeSearch
+                items={[
+                  {
+                    title: "Supported documents and passports",
+                    keywords: "scan ID Aadhaar PAN identity card OCR",
+                    href: "#documents",
+                  },
+                  { title: "Review extracted fields", href: "/docs/results" },
+                  { title: "Privacy", href: "/docs/privacy" },
+                  { title: "API reference", href: "/docs/api-reference" },
+                  { title: "Quickstart", href: "/docs/quickstart" },
+                  { title: "Deployment", href: "/docs/deployment" },
+                ]}
+              />
+            </div>
+            <div className={styles.pitch}>
+              <div>
+                <small>Local document recognition</small>
+                <h1>
+                  <span>From a scanned ID</span>{" "}
+                  <span>to structured data.</span>
+                </h1>
+                <p>
+                  Read passports and IDs on your own machine. <br />
+                  Check each extracted field against the scan.
+                </p>
+              </div>
+              <Link className={styles.pill} href="/docs/quickstart">
+                Get started <ArrowRight />
               </Link>
             </div>
-          </div>
-          <div className="mt-12 sm:mt-14">
-            <CardFan cards={SPECIMENS} />
-          </div>
-        </section>
-
-        <section>
-          <div className="site-container site-section">
-            <div className="mb-12 max-w-3xl">
-              <h2 className="display-2">
-                Every value shows where it came from
+          </header>
+          <div className={styles.grid}>
+            <section className={styles.shortcuts} aria-label="Shortcuts">
+              <Link href="#documents">
+                <IdCard />
+                Documents
+              </Link>
+              <Link href="/docs/results">
+                <ScanText />
+                Review
+              </Link>
+              <Link href="/docs/privacy">
+                <ShieldCheck />
+                Privacy
+              </Link>
+              <Link href="/docs/api-reference">
+                <Braces />
+                API
+              </Link>
+            </section>
+            <section className={styles.intro}>
+              <small>How it works</small>
+              <h2>
+                Keep the original in view.{" "}
+                <span>
+                  Extract names, dates and document numbers from scans.
+                </span>{" "}
+                Check each value against the source.
               </h2>
-              <p className="lead mt-4">
-                Point at a value to see its place on the page. Numbers in the
-                machine-readable zone are checked as they are read.
-              </p>
+            </section>
+            <div className={styles.cards}>
+              <Link data-feature href="#documents">
+                <IdCard />
+                <h3>
+                  Check document types
+                  <ArrowUpRight />
+                </h3>
+                <p>
+                  See which passports and identity cards the pipeline
+                  recognizes.
+                </p>
+              </Link>
+              <Link data-feature href="/docs/results">
+                <ScanText />
+                <h3>
+                  Review results
+                  <ArrowUpRight />
+                </h3>
+                <p>Compare the structured output with the original document.</p>
+              </Link>
+              <Link data-feature href="/docs/privacy">
+                <ShieldCheck />
+                <h3>
+                  Manage local data
+                  <ArrowUpRight />
+                </h3>
+                <p>Read how scans and extracted values are handled.</p>
+              </Link>
             </div>
+          </div>
+        </div>
+
+        <section className={styles.showcase} id="demo">
+          <div className={styles.caption}>
+            <div>
+              <small>Interactive demo</small>
+              <h2>Every value shows where it came from</h2>
+            </div>
+            <p>
+              Point at a field to see where it appears on the passport. The
+              reader checks the numbers in the machine-readable zone.
+            </p>
+          </div>
+          <div className={styles.stage}>
             <PassportDemo />
           </div>
         </section>
@@ -244,6 +338,30 @@ export default function HomePage() {
               </p>
             </div>
           </div>
+        </section>
+        <section id="faq" className={styles.faq}>
+          <small>FAQ</small>
+          <h2>Common questions</h2>
+          <details>
+            <summary>
+              What can I scan?
+              <Plus />
+            </summary>
+            <p>
+              Use a photo, a scan or a PDF. Check the document list above for
+              supported IDs and experimental formats.
+            </p>
+          </details>
+          <details>
+            <summary>
+              Can I keep scans on my computer?
+              <Plus />
+            </summary>
+            <p>
+              Yes. The npm package starts a local service. You can also run the
+              pipeline directly in Python.
+            </p>
+          </details>
         </section>
       </main>
       <SiteFooter />

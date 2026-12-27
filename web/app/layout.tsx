@@ -7,6 +7,7 @@ import SearchDialog from "@/components/search-dialog";
 import { site } from "@/lib/site";
 
 import "./globals.css";
+import "./design.css";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -43,8 +44,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  colorScheme: "dark",
-  themeColor: "#0a0a0a",
+  colorScheme: "light",
+  themeColor: "#fbfaf8",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -52,10 +53,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${geist.variable} ${geistMono.variable} font-sans antialiased`}
+      className={`light ${geist.variable} ${geistMono.variable} font-sans antialiased`}
     >
       <body className="flex min-h-svh flex-col">
-        <RootProvider search={{ SearchDialog }} theme={{ forcedTheme: "dark" }}>
+        <RootProvider
+          search={{ SearchDialog }}
+          theme={{ forcedTheme: "light" }}
+        >
           {children}
         </RootProvider>
       </body>
