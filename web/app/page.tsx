@@ -71,16 +71,15 @@ export default function HomePage() {
           <header className={styles.hero} id="home">
             <HomeMotion />
             <HomeNav>
-              <Link href="#documents">Documents</Link>
-              <Link href="#review">Review</Link>
               <Link className={styles.brand} href="#home">
                 <ScanText />
                 Document OCR
               </Link>
+              <Link href="#documents">Documents</Link>
+              <Link href="#review">Review</Link>
+
               <Link href="/docs">Docs</Link>
               <Link href="#faq">FAQ</Link>
-            </HomeNav>
-            <div className={styles.orbit}>
               <HomeSearch
                 items={[
                   {
@@ -95,26 +94,32 @@ export default function HomePage() {
                   { title: "Deployment", href: "/docs/deployment" },
                 ]}
               />
-            </div>
+              <a href="#demo" className={styles.demoLink}>
+                Try the demo <ArrowUpRight />
+              </a>
+            </HomeNav>
             <div className={styles.pitch}>
               <div>
-                <small>Local document recognition</small>
-                <h1>
-                  <span>From a scanned ID</span>{" "}
-                  <span>to structured data.</span>
-                </h1>
+                <h1>Read the fine print</h1>
                 <p>
-                  Read passports and IDs on your own machine. <br />
-                  Check each extracted field against the scan.
+                  Extract names, dates and document numbers from passports and
+                  IDs. Check every field against the original scan on your own
+                  machine.
                 </p>
               </div>
               <Link className={styles.pill} href="/docs/quickstart">
                 Get started <ArrowRight />
               </Link>
             </div>
+            <div className={styles.art}>
+              <a className={styles.pin} href="#demo">
+                <strong>Passport scan</strong>Trace each field
+              </a>
+            </div>
           </header>
           <div className={styles.grid}>
             <section className={styles.shortcuts} aria-label="Shortcuts">
+              <span>Explore the reader</span>
               <Link href="#documents">
                 <IdCard />
                 Documents
@@ -133,18 +138,13 @@ export default function HomePage() {
               </Link>
             </section>
             <section className={styles.intro}>
-              <small>How it works</small>
-              <h2>
-                Keep the original in view.{" "}
-                <span>
-                  Extract names, dates and document numbers from scans.
-                </span>{" "}
-                Check each value against the source.
-              </h2>
+              <h2>See where each value came from</h2>
+              <p>
+                Check document support, review the scan and decide what to keep.
+              </p>
             </section>
             <div className={styles.cards}>
               <Link data-feature href="#documents">
-                <IdCard />
                 <h3>
                   Check document types
                   <ArrowUpRight />
@@ -155,7 +155,6 @@ export default function HomePage() {
                 </p>
               </Link>
               <Link data-feature href="/docs/results">
-                <ScanText />
                 <h3>
                   Review results
                   <ArrowUpRight />
@@ -163,7 +162,6 @@ export default function HomePage() {
                 <p>Compare the structured output with the original document.</p>
               </Link>
               <Link data-feature href="/docs/privacy">
-                <ShieldCheck />
                 <h3>
                   Manage local data
                   <ArrowUpRight />

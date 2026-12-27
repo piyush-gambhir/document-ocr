@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Menu, X, ArrowUpRight, ScanText } from "lucide-react";
+import { Menu, X, Search, ArrowUpRight, ScanText } from "lucide-react";
 import Link from "next/link";
 import styles from "./home.module.css";
 
@@ -9,8 +9,14 @@ type Destination = { title: string; href: string; keywords?: string };
 
 export function HomeSearch({ items }: { items: Destination[] }) {
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const palette = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  function launch() {
+    palette.current?.showModal();
+    input.current?.focus();
+    input.current?.select();
+  }
+
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
       if (
@@ -23,10 +29,7 @@ export function HomeSearch({ items }: { items: Destination[] }) {
       )
         return;
       event.preventDefault();
-      input.current?.focus({ preventScroll: true });
-      input.current?.select();
-      input.current?.scrollIntoView({ block: "center" });
-      setOpen(true);
+      launch();
     }
     document.addEventListener("keydown", focusSearch);
     return () => document.removeEventListener("keydown", focusSearch);
@@ -80,109 +83,107 @@ export function HomeSearch({ items }: { items: Destination[] }) {
     : [{ title: "Browse all guides", href: "#documents" }];
 
   return (
-    <form
-      className={styles.search}
-      role="search"
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!open) {
-          input.current?.focus();
-          setOpen(true);
-          return;
-        }
-        event.currentTarget.querySelector("a")?.click();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          input.current?.focus();
-          setOpen(false);
-        }
-        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-        event.preventDefault();
-        setOpen(true);
-        const links = Array.from(event.currentTarget.querySelectorAll("a"));
-        const active = links.findIndex(
-          (link) => link === document.activeElement,
-        );
-        const index =
-          event.key === "ArrowDown"
-            ? active + 1
-            : active === -1
-              ? links.length - 1
-              : active - 1;
-        (links[index] ?? input.current)?.focus();
-      }}
-    >
-      <span className={styles.emblem}>
-        <ScanText aria-hidden="true" />
-      </span>
-      <input
-        type="search"
-        aria-keyshortcuts="Control+k Meta+k"
-        enterKeyHint="search"
-        autoComplete="off"
-        ref={input}
-        aria-label="Search Document OCR"
-        placeholder="How do I read a passport?"
-        value={query}
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-      />
-      <kbd
-        aria-hidden="true"
-        className={styles.hotkey}
-        ref={(node) => {
-          if (node)
-            node.textContent = /Mac|iPhone|iPad/.test(navigator.platform)
-              ? "⌘ K"
-              : "Ctrl K";
-        }}
-      >
-        Ctrl K
-      </kbd>
+    <>
       <button
-        aria-label="Find a match"
-        type="submit"
-        onMouseDown={(event) => event.preventDefault()}
+        type="button"
+        className={styles.find}
+        aria-label="Open search"
+        aria-haspopup="dialog"
+        title="Search (Ctrl or ⌘ K)"
+        onClick={launch}
       >
-        <ArrowUpRight />
+        <Search />
       </button>
-      {open && (
-        <div
-          className={styles.results}
-          onMouseDown={(event) => event.preventDefault()}
+      <dialog
+        ref={palette}
+        className={styles.palette}
+        aria-label="Search"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) palette.current?.close();
+        }}
+      >
+        <form
+          className={styles.search}
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            event.currentTarget.querySelector("a")?.click();
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+            event.preventDefault();
+            const links = Array.from(event.currentTarget.querySelectorAll("a"));
+            const active = links.findIndex(
+              (link) => link === document.activeElement,
+            );
+            const index =
+              event.key === "ArrowDown"
+                ? active + 1
+                : active === -1
+                  ? links.length - 1
+                  : active - 1;
+            (links[index] ?? input.current)?.focus();
+          }}
         >
-          <p className={styles.resultLabel} role="status">
-            {!matches.length
-              ? "No matches"
-              : !terms.length
-                ? "Quick links"
-                : matches.length === 1
-                  ? "One suggestion"
-                  : "Suggestions"}
-          </p>
-          {results.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={false}
-              onClick={() => setOpen(false)}
-            >
-              {item.title}
-              <ArrowUpRight />
-            </Link>
-          ))}
-        </div>
-      )}
-    </form>
+          <span className={styles.emblem}>
+            <ScanText aria-hidden="true" />
+          </span>
+          <input
+            type="search"
+            aria-keyshortcuts="Control+k Meta+k"
+            enterKeyHint="search"
+            autoComplete="off"
+            ref={input}
+            aria-label="Search Document OCR"
+            placeholder="Search OCR guides"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+            }}
+          />
+          <button
+            aria-label="Find a match"
+            type="submit"
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <ArrowUpRight />
+          </button>
+          <button
+            type="button"
+            className={styles.dismiss}
+            aria-label="Close search"
+            onClick={() => palette.current?.close()}
+          >
+            <X />
+          </button>
+          <div
+            className={styles.results}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <p className={styles.resultLabel} role="status">
+              {!matches.length
+                ? "No matches"
+                : !terms.length
+                  ? "Quick links"
+                  : matches.length === 1
+                    ? "One suggestion"
+                    : "Suggestions"}
+            </p>
+            {results.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch={false}
+                onClick={() => palette.current?.close()}
+              >
+                {item.title}
+                <ArrowUpRight />
+              </Link>
+            ))}
+          </div>
+        </form>
+      </dialog>
+    </>
   );
 }
 
@@ -197,11 +198,11 @@ export function HomeMotion() {
       if (!motion.matches || event.pointerType !== "mouse") return;
       hero.style.setProperty(
         "--x",
-        (event.clientX / innerWidth - 0.5) * 42 + "px",
+        (event.clientX / innerWidth - 0.5) * 12 + "px",
       );
       hero.style.setProperty(
         "--y",
-        (event.clientY / innerHeight - 0.5) * 32 + "px",
+        (event.clientY / innerHeight - 0.5) * 8 + "px",
       );
     };
     const reset = () => {
