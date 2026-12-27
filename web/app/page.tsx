@@ -340,28 +340,32 @@ export default function HomePage() {
           </div>
         </section>
         <section id="faq" className={styles.faq}>
-          <small>FAQ</small>
-          <h2>Common questions</h2>
-          <details>
-            <summary>
-              What can I scan?
-              <Plus />
-            </summary>
-            <p>
-              Use a photo, a scan or a PDF. Check the document list above for
-              supported IDs and experimental formats.
-            </p>
-          </details>
-          <details>
-            <summary>
-              Can I keep scans on my computer?
-              <Plus />
-            </summary>
-            <p>
-              Yes. The npm package starts a local service. You can also run the
-              pipeline directly in Python.
-            </p>
-          </details>
+          <div>
+            <small>FAQ</small>
+            <h2>Common questions</h2>
+          </div>
+          <div>
+            <details>
+              <summary>
+                What can I scan?
+                <Plus />
+              </summary>
+              <p>
+                Use a photo, a scan or a PDF. Check the document list above for
+                supported IDs and experimental formats.
+              </p>
+            </details>
+            <details>
+              <summary>
+                Can I keep scans on my computer?
+                <Plus />
+              </summary>
+              <p>
+                Yes. The npm package starts a local service. You can also run
+                the pipeline directly in Python.
+              </p>
+            </details>
+          </div>
         </section>
       </main>
       <SiteFooter />
