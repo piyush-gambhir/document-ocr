@@ -123,11 +123,7 @@ export default function HomePage() {
                 Get started <ArrowRight />
               </Link>
             </div>
-            <div className={styles.art}>
-              <a className={styles.pin} href="#demo">
-                <strong>Passport scan</strong>Trace each field
-              </a>
-            </div>
+            <PassportDemo />
           </header>
           <div className={styles.grid}>
             <section className={styles.shortcuts} aria-label="Shortcuts">
@@ -184,22 +180,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        <section className={styles.showcase} id="demo">
-          <div className={styles.caption}>
-            <div>
-              <small>Interactive demo</small>
-              <h2>Every value shows where it came from</h2>
-            </div>
-            <p>
-              Point at a field to see where it appears on the passport. The
-              reader checks the numbers in the machine-readable zone.
-            </p>
-          </div>
-          <div className={styles.stage}>
-            <PassportDemo />
-          </div>
-        </section>
-
         <section id="documents">
           <div className="site-container site-section">
             <div className="max-w-3xl">
@@ -248,23 +228,23 @@ export default function HomePage() {
         </section>
 
         <section id="review">
-          <div className="site-container site-section">
+          <div className="site-container site-section grid items-center gap-8 md:grid-cols-2">
             <div className="max-w-3xl">
-              <h2 className="display-2">Let a person check the result</h2>
+              <h2 className="display-2">Review the original scan</h2>
               <p className="lead mt-4">
-                The server includes a review page. It shows every value next to
+                Open the review page on your server to see each value next to
                 the part of the image it came from. Correct a value, black out
                 what you do not want to share, then export.
               </p>
             </div>
             <Play className="mt-12">
-              <div className="frame m-rise">
+              <div className="m-rise mx-auto max-w-md">
                 <Image
-                  src={asset("/review-ui.png")}
-                  alt="Review page with the specimen passport on the left and its editable values on the right"
-                  width={1400}
-                  height={876}
-                  className="h-auto w-full"
+                  src={asset("/us-passport-specimen.jpg")}
+                  alt="Full U.S. passport specimen showing the signature and data pages"
+                  width={800}
+                  height={1090}
+                  className="h-auto w-full rounded-xl"
                 />
               </div>
             </Play>

@@ -5,7 +5,6 @@
   font-display: swap;
 }
 .landing,
-.showcase,
 .faq {
   --ink: #1c191f;
   --paper: #fff7ef;
@@ -122,7 +121,6 @@
 .pitch h1,
 .intro h2,
 .cards h3,
-.caption h2,
 .faq h2 {
   font-family: PrintDisplay, Georgia, serif;
   font-weight: 400;
@@ -136,8 +134,7 @@
   max-width: 24ch;
 }
 .pitch p,
-.intro p,
-.caption p {
+.intro p {
   font-size: clamp(17px, 1.38vw, 24px);
   line-height: 1.43;
   max-width: 49ch;
@@ -158,43 +155,6 @@
   gap: 1.1em;
   margin-top: clamp(22px, 2vw, 36px);
   border-radius: 6px;
-}
-.art {
-  position: relative;
-  margin-top: clamp(38px, 4vw, 72px);
-  aspect-ratio: 150/44;
-  background: url("./scene.webp") center bottom / 100% 100% no-repeat;
-}
-.landing .pin {
-  position: absolute;
-  top: 10%;
-  left: 74%;
-  background: var(--ink);
-  color: var(--paper);
-  padding: 0.72em 1em;
-  font-size: clamp(14px, 1.08vw, 21px);
-  line-height: 1.35;
-  letter-spacing: -0.025em;
-  border-radius: 6px;
-  transform: translate(var(--x, 0), var(--y, 0));
-  transition: transform 0.45s ease-out;
-}
-.pin strong {
-  display: block;
-  color: #efff5c;
-  font-size: 1.13em;
-  font-weight: 500;
-}
-.pin:before {
-  content: "";
-  position: absolute;
-  width: 1.3em;
-  height: 1.3em;
-  top: calc(50% - 0.65em);
-  left: -2.8em;
-  border-radius: 50%;
-  background: #efff5c;
-  box-shadow: 0 0 0 0.9em var(--pink);
 }
 .grid {
   background: var(--ink);
@@ -231,7 +191,6 @@
   margin: clamp(72px, 8vw, 145px) auto clamp(32px, 3vw, 52px);
 }
 .intro h2,
-.caption h2,
 .faq h2 {
   font-size: clamp(42px, 4.65vw, 88px);
   max-width: 17ch;
@@ -295,18 +254,6 @@
   opacity: 0.86;
   max-width: 60ch;
 }
-.showcase {
-  background: var(--paper);
-  padding: clamp(50px, 6vw, 108px) var(--pad);
-}
-.caption {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 2rem;
-  margin-bottom: 3rem;
-}
-.caption small,
 .faq small,
 .resultLabel {
   display: block;
@@ -316,23 +263,8 @@
   letter-spacing: 0.07em;
   margin-bottom: 1rem;
 }
-.caption h2,
 .faq h2 {
   margin: 0;
-}
-.caption p {
-  margin: 0;
-  max-width: 37ch;
-}
-.stage {
-  padding: clamp(12px, 4vw, 72px);
-  border-radius: 12px;
-  background: var(--pink);
-  color: #fafafa;
-}
-.stage > div {
-  max-width: 1280px;
-  margin: auto;
 }
 .faq {
   display: grid;
@@ -443,21 +375,6 @@
       transform: translateY(14px);
     }
   }
-  @keyframes inkIn {
-    from {
-      opacity: 0;
-      clip-path: inset(0 0 100% 0);
-    }
-    to {
-      opacity: 1;
-      clip-path: inset(0);
-    }
-  }
-  @keyframes signal {
-    50% {
-      scale: 0.8;
-    }
-  }
   .pitch h1,
   .pitch p,
   .pill,
@@ -470,12 +387,6 @@
   }
   .pill {
     animation-delay: 0.18s;
-  }
-  .art {
-    animation: inkIn 0.88s 0.08s var(--ease) backwards;
-  }
-  .pin:before {
-    animation: signal 2s ease-in-out 2;
   }
   .landing svg,
   .cards a:before,
@@ -534,26 +445,6 @@
   .pitch p {
     max-width: 38ch;
   }
-  .art {
-    height: clamp(220px, 51vw, 390px);
-    aspect-ratio: auto;
-    background-size: auto 100%;
-    background-position: 42% bottom;
-  }
-  .landing .pin {
-    left: auto;
-    right: 5%;
-    top: -10px;
-    font-size: 12px;
-    padding: 0.5em 0.75em;
-  }
-  .pin:before {
-    width: 0.85em;
-    height: 0.85em;
-    left: -1.75em;
-    top: calc(50% - 0.425em);
-    box-shadow: 0 0 0 0.45em var(--pink);
-  }
   .cards {
     grid-template-columns: 1fr;
     max-width: 32rem;
@@ -563,11 +454,9 @@
     margin: 0 auto 1rem;
     width: 90%;
   }
-  .faq,
-  .caption {
+  .faq {
     display: block;
   }
-  .caption p,
   .faq h2 {
     margin: 1rem 0 1.5rem;
   }
@@ -577,22 +466,10 @@
   .shortcuts {
     gap: 0 1.15rem;
   }
-  .stage {
-    padding: 12px 8px;
-  }
 }
 @media (max-width: 540px) {
   .pitch {
     margin-top: 50px;
-  }
-  .art {
-    margin-top: 76px;
-    height: 55vw;
-    background-position: 43% bottom;
-  }
-  .landing .pin {
-    top: -43px;
-    right: 7%;
   }
   .grid {
     padding-top: 1rem;
@@ -607,7 +484,6 @@
     margin-top: 56px;
   }
   .intro h2,
-  .caption h2,
   .faq h2 {
     font-size: 38px;
   }
@@ -628,14 +504,7 @@
     text-wrap: balance;
   }
 }
-@media (min-width: 541px) and (max-width: 850px) {
-  .art {
-    margin-top: 74px;
-  }
-  .landing .pin {
-    top: -40px;
-  }
-}
+
 @media (prefers-reduced-motion: no-preference) {
   .landing nav[data-open="true"] > a:not(.brand) {
     animation: reveal 0.28s var(--ease);
@@ -654,12 +523,6 @@
     top: 18px;
     left: 50%;
     transform: translateX(-50%);
-  }
-  .caption {
-    margin-bottom: 1.75rem;
-  }
-  .stage :global(.desk-tools) {
-    flex-wrap: wrap;
   }
 }
 .landing nav :focus-visible {

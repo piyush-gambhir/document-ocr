@@ -191,24 +191,8 @@ export function HomeMotion() {
   const marker = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const main = marker.current?.closest("main");
-    const hero = marker.current?.closest("header");
-    if (!main || !hero) return;
+    if (!main) return;
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    const move = (event: PointerEvent) => {
-      if (!motion.matches || event.pointerType !== "mouse") return;
-      hero.style.setProperty(
-        "--x",
-        (event.clientX / innerWidth - 0.5) * 12 + "px",
-      );
-      hero.style.setProperty(
-        "--y",
-        (event.clientY / innerHeight - 0.5) * 8 + "px",
-      );
-    };
-    const reset = () => {
-      hero.style.removeProperty("--x");
-      hero.style.removeProperty("--y");
-    };
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
@@ -226,12 +210,8 @@ export function HomeMotion() {
     main
       .querySelectorAll("section h2, [data-feature]")
       .forEach((el) => observer.observe(el));
-    hero.addEventListener("pointermove", move);
-    hero.addEventListener("pointerleave", reset);
     return () => {
       observer.disconnect();
-      hero.removeEventListener("pointermove", move);
-      hero.removeEventListener("pointerleave", reset);
     };
   }, []);
   return <span ref={marker} hidden />;
