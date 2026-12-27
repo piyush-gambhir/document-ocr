@@ -1,3 +1,4 @@
+import { BrandIcon } from "@/components/brand-icon";
 import Link from "next/link";
 
 import { Wordmark } from "@/components/wordmark";
@@ -22,7 +23,7 @@ export function SiteFooter() {
               </Link>
             ) : (
               <a key={label} href={href} className={linkClass}>
-                {label}
+                {label === "GitHub" && <BrandIcon name="github" />} {label}
               </a>
             ),
           )}
