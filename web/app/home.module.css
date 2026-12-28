@@ -468,9 +468,6 @@
   }
 }
 @media (max-width: 540px) {
-  .pitch {
-    margin-top: 50px;
-  }
   .grid {
     padding-top: 1rem;
   }

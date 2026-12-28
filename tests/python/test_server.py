@@ -14,12 +14,18 @@ from unittest.mock import patch, MagicMock
 from httpx import AsyncClient, ASGITransport
 
 from core.ocr_engine import OCRModelInitError
+from core.pipeline import DocumentScanResult, PassportFields
 from deploy.docker.server import app
 import deploy.docker.server as server_module
 
 
-
-
+@pytest.fixture
+def passport_result():
+    return DocumentScanResult(
+        "success", "passport", "passport_biodata", 0.85,
+        fields=PassportFields(surname="KUMAR", given_names="RAJ"),
+        processing_ms=150, mrz_valid=True,
+    )
 
 
 @pytest.fixture
@@ -29,7 +35,6 @@ def small_image():
 
     buf = io.BytesIO()
     Image.new("RGB", (100, 100), "white").save(buf, format="JPEG")
-    buf.seek(0)
     return buf.getvalue()
 
 
@@ -47,50 +52,25 @@ async def client():
 
 class TestHealth:
     async def test_health(self, client):
-        """GET /health → 200, {"status": "ok"}."""
         resp = await client.get("/health")
         assert resp.status_code == 200
         assert resp.json() == {"status": "ok"}
 
 
 class TestReady:
-    async def test_ready_before_init(self, client):
-        """GET /ready before models loaded → 503."""
-        original = server_module._models_ready
-        try:
-            server_module._models_ready = False
-            resp = await client.get("/ready")
-            assert resp.status_code == 503
-            assert resp.json()["status"] == "loading"
-        finally:
-            server_module._models_ready = original
-
-    async def test_ready_after_init(self, client):
-        """GET /ready after models loaded → 200."""
-        original = server_module._models_ready
-        try:
-            server_module._models_ready = True
-            resp = await client.get("/ready")
-            assert resp.status_code == 200
-            assert resp.json()["status"] == "ready"
-        finally:
-            server_module._models_ready = original
-
-    async def test_ready_reports_model_init_failure(self, client):
-        """GET /ready when model init failed → 503 model_init_failed."""
-        original_ready = server_module._models_ready
-        original_err = server_module._model_init_error
-        try:
-            server_module._models_ready = False
-            server_module._model_init_error = "MODEL_INIT_FAILED: ModelScope unreachable"
-            resp = await client.get("/ready")
-            assert resp.status_code == 503
-            body = resp.json()
-            assert body["status"] == "model_init_failed"
-            assert "MODEL_INIT_FAILED" in body["error"]
-        finally:
-            server_module._models_ready = original_ready
-            server_module._model_init_error = original_err
+    @pytest.mark.parametrize("ready, error, status, expected", [
+        (False, None, 503, "loading"),
+        (True, None, 200, "ready"),
+        (False, "MODEL_INIT_FAILED: ModelScope unreachable", 503, "model_init_failed"),
+    ])
+    async def test_ready(self, client, monkeypatch, ready, error, status, expected):
+        monkeypatch.setattr(server_module, "_models_ready", ready)
+        monkeypatch.setattr(server_module, "_model_init_error", error)
+        resp = await client.get("/ready")
+        assert resp.status_code == status
+        assert resp.json()["status"] == expected
+        if error:
+            assert "MODEL_INIT_FAILED" in resp.json()["error"]
 
     async def test_lifespan_clears_a_transient_model_error(
         self,
@@ -148,7 +128,7 @@ def test_scan_log_lines_reach_stderr():
 
 
 class TestScan:
-    async def test_scan_requires_configured_bearer_token(self, client, small_image):
+    async def test_scan_requires_configured_bearer_token(self, client, small_image, passport_result):
         with patch.object(server_module, "API_TOKEN", "test-token"):
             unauthorized = await client.post(
                 "/scan",
@@ -157,15 +137,7 @@ class TestScan:
             assert unauthorized.status_code == 401
             assert unauthorized.json()["detail"] == "UNAUTHORIZED"
 
-            mock_result = MagicMock()
-            mock_result.status = "success"
-            mock_result.page_type = "passport_biodata"
-            mock_result.confidence = 0.9
-            mock_result.processing_ms = 10
-            mock_result.errors = []
-            mock_result.to_dict.return_value = {"status": "success"}
-
-            with patch("deploy.docker.server.scan", return_value=mock_result):
+            with patch("deploy.docker.server.scan", return_value=passport_result):
                 authorized = await client.post(
                     "/scan",
                     headers={"Authorization": "Bearer test-token"},
@@ -174,7 +146,6 @@ class TestScan:
             assert authorized.status_code == 200
 
     async def test_scan_invalid_content_type(self, client):
-        """Upload text/plain → 400 INVALID_CONTENT_TYPE."""
         resp = await client.post(
             "/scan",
             files={"image": ("test.txt", b"not an image", "text/plain")},
@@ -183,7 +154,6 @@ class TestScan:
         assert "INVALID_CONTENT_TYPE" in resp.text
 
     async def test_scan_empty_file(self, client):
-        """Upload empty image/jpeg → 400 EMPTY_FILE."""
         resp = await client.post(
             "/scan",
             files={"image": ("empty.jpg", b"", "image/jpeg")},
@@ -192,7 +162,6 @@ class TestScan:
         assert "EMPTY_FILE" in resp.text
 
     async def test_scan_file_too_large(self, client):
-        """Upload >10MB image/jpeg → 400 FILE_TOO_LARGE."""
         big_data = b"\x00" * (10 * 1024 * 1024 + 1)
         resp = await client.post(
             "/scan",
@@ -201,43 +170,8 @@ class TestScan:
         assert resp.status_code == 400
         assert "FILE_TOO_LARGE" in resp.text
 
-    async def test_scan_success_camel_case(self, client, small_image):
-        """Successful scan returns camelCase keys from .to_dict()."""
-        mock_dict = {
-            "status": "success",
-            "documentType": "passport",
-            "pageType": "passport_biodata",
-            "confidence": 0.85,
-            "fields": {
-                "surname": "KUMAR",
-                "givenNames": "RAJ",
-                "fullName": "RAJ KUMAR",
-                "passportNumber": "J1234567",
-                "nationality": "IND",
-                "dateOfBirth": "1990-05-20",
-                "sex": "M",
-                "expiryDate": "2030-05-20",
-                "countryCode": "IND",
-            },
-            "mrzRaw": None,
-            "mrzValid": True,
-            "lowConfidence": False,
-            "unsupportedReason": None,
-            "probeText": ["passport"],
-            "errors": [],
-            "warnings": [],
-            "processingMs": 150,
-        }
-
-        mock_result = MagicMock()
-        mock_result.status = "success"
-        mock_result.page_type = "passport_biodata"
-        mock_result.confidence = 0.85
-        mock_result.processing_ms = 150
-        mock_result.errors = []
-        mock_result.to_dict.return_value = mock_dict
-
-        with patch("deploy.docker.server.scan", return_value=mock_result):
+    async def test_scan_success_camel_case(self, client, small_image, passport_result):
+        with patch("deploy.docker.server.scan", return_value=passport_result):
             resp = await client.post(
                 "/scan",
                 files={"image": ("passport.jpg", small_image, "image/jpeg")},
@@ -253,7 +187,6 @@ class TestScan:
         assert body["fields"]["givenNames"] == "RAJ"
 
     async def test_scan_model_init_error_returns_503(self, client, small_image):
-        """If OCR models fail to initialise mid-request → 503 MODEL_INIT_FAILED."""
         def boom(*args, **kwargs):
             raise OCRModelInitError("MODEL_INIT_FAILED: disk full")
 

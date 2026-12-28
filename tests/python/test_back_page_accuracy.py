@@ -9,18 +9,11 @@ are deterministic.
 
 from core.back_page_extractor import extract_back_page
 from core.ocr_engine import TextRegion
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+from document_samples import _bbox
 
 
 def _r(text, x1, y1, x2, y2, conf=0.97):
     return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
-
-
-
-
 
 
 def _new_layout_regions():

@@ -10,7 +10,3 @@ deploy/**
 deploy/docker/**
 !deploy/docker/Dockerfile
 !deploy/docker/server.py
-!deploy/lambda/
-deploy/lambda/**
-!deploy/lambda/Dockerfile.lambda
-!deploy/lambda/handler.py

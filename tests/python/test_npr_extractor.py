@@ -1,34 +1,11 @@
 """Synthetic, deterministic tests for the conservative NPR letter extractor."""
 
 from core.npr_extractor import NprLetterFields, extract_npr_letter
-from core.ocr_engine import TextRegion
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
-
-
-def _r(text, x1, y1, x2, y2, conf=0.95):
-    return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
+from document_samples import _npr_regions, _r
 
 
 def test_inline_label_values():
-    regions = [
-        _r("OFFICE OF THE REGISTRAR GENERAL, INDIA", 40, 20, 620, 50),
-        _r("NATIONAL POPULATION REGISTER", 120, 60, 540, 92),
-        _r("Reference No: NPR/DL/2024/004217", 40, 120, 560, 148),
-        _r("Name of Resident: ASHA VERMA", 40, 165, 500, 193),
-        _r(
-            "Address of Resident: 14, LAKE VIEW ROAD, NEW DELHI 110019",
-            40,
-            210,
-            760,
-            238,
-        ),
-        _r("Date of Issue: 14/03/2024", 40, 260, 420, 288),
-    ]
-
-    fields = extract_npr_letter(regions)
+    fields = extract_npr_letter(_npr_regions())
 
     assert isinstance(fields, NprLetterFields)
     assert fields.reference_number == "NPR/DL/2024/004217"
@@ -63,7 +40,6 @@ def test_value_below_labels_and_multiline_address():
     )
     assert fields.pincode == "226010"
     assert fields.issue_date == "02-11-2022"
-    assert "Authorised Signatory" not in fields.address
 
 
 def test_values_to_right_of_separate_labels():

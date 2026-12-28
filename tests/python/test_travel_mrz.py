@@ -77,3 +77,11 @@ def test_german_icao_issuing_code_is_recognized():
     result = parse_travel_mrz(regions(*lines))
     assert result.issuing_country == "DE"
     assert not result.errors
+
+
+@pytest.mark.parametrize("lines, name_row, number_row", [(td1_lines(), 2, 0), (visa_lines(44), 0, 1)])
+def test_field_evidence_uses_only_source_line(lines, name_row, number_row):
+    result = parse_travel_mrz(regions(*lines))
+    for key, index in [("surname", name_row), ("document_number", number_row), ("expiry_date", 1)]:
+        assert [hit["text"] for hit in result.field_evidence[key]] == [lines[index]]
+    assert len(result.field_evidence["mrz_raw"]) == len(lines)

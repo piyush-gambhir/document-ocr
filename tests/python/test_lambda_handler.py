@@ -13,19 +13,18 @@ from pathlib import Path
 
 import pytest
 
+from core.ocr_engine import OCRModelInitError
+from core.preprocessor import ImageQualityError
+
 _HANDLER_PATH = Path(__file__).resolve().parents[2] / "deploy" / "lambda" / "handler.py"
-
-
-def _load_handler_module():
-    spec = importlib.util.spec_from_file_location("lambda_handler_under_test", _HANDLER_PATH)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 @pytest.fixture
 def mod():
-    return _load_handler_module()
+    spec = importlib.util.spec_from_file_location("lambda_handler_under_test", _HANDLER_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class _FakeResult:
@@ -100,37 +99,19 @@ class TestInputErrors:
         assert json.loads(resp["body"])["error"] == "FILE_TOO_LARGE"
 
 
-class TestPipelineErrors:
-    def test_model_init_error_returns_503(self, mod, monkeypatch):
-        from core.ocr_engine import OCRModelInitError
+@pytest.mark.parametrize("error, status, code", [
+    (OCRModelInitError("MODEL_INIT_FAILED: disk full"), 503, "MODEL_INIT_FAILED"),
+    (ImageQualityError("IMAGE_TOO_BLURRY"), 400, "IMAGE_TOO_BLURRY"),
+    (ValueError("kaboom"), 500, "INTERNAL_ERROR"),
+])
+def test_pipeline_errors(mod, monkeypatch, error, status, code):
+    def boom(data):
+        raise error
 
-        def boom(data):
-            raise OCRModelInitError("MODEL_INIT_FAILED: disk full")
-
-        monkeypatch.setattr(mod, "scan", boom)
-        resp = mod.handler({"image_base64": _b64(b"img")})
-        assert resp["statusCode"] == 503
-        assert json.loads(resp["body"])["error"] == "MODEL_INIT_FAILED"
-
-    def test_image_quality_error_returns_400(self, mod, monkeypatch):
-        from core.preprocessor import ImageQualityError
-
-        def boom(data):
-            raise ImageQualityError("IMAGE_TOO_BLURRY")
-
-        monkeypatch.setattr(mod, "scan", boom)
-        resp = mod.handler({"image_base64": _b64(b"img")})
-        assert resp["statusCode"] == 400
-        assert json.loads(resp["body"])["error"] == "IMAGE_TOO_BLURRY"
-
-    def test_unexpected_error_returns_500(self, mod, monkeypatch):
-        def boom(data):
-            raise ValueError("kaboom")
-
-        monkeypatch.setattr(mod, "scan", boom)
-        resp = mod.handler({"image_base64": _b64(b"img")})
-        assert resp["statusCode"] == 500
-        assert json.loads(resp["body"])["error"] == "INTERNAL_ERROR"
+    monkeypatch.setattr(mod, "scan", boom)
+    resp = mod.handler({"image_base64": _b64(b"img")})
+    assert resp["statusCode"] == status
+    assert json.loads(resp["body"])["error"] == code
 
 
 def test_s3_reference_is_allowlisted_and_stream_is_bounded_closed(mod,monkeypatch):

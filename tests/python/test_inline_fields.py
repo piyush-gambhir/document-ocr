@@ -1,5 +1,11 @@
 """Merged OCR rows retain labels and values without borrowing adjacent fields."""
+import time
+
+import numpy as np
 import pytest
+
+from core import pipeline
+from core.preprocessor import PreprocessResult
 
 from core.driving_licence_extractor import extract_driving_licence
 from core.pan_extractor import extract_pan
@@ -42,10 +48,6 @@ def test_inline_values_preserve_meaningful_punctuation():
 
 
 def test_deployed_english_only_config_reuses_one_read_for_known_kyc(monkeypatch):
-    import time
-    import numpy as np
-    from core import pipeline
-    from core.preprocessor import PreprocessResult
     rows = regions('INCOME TAX DEPARTMENT', 'Permanent Account Number: ABCPA1234F',
                    'Name: ANNA SAMPLE', 'Date of Birth: 15/03/1990')
     calls = []
@@ -63,10 +65,6 @@ def test_deployed_english_only_config_reuses_one_read_for_known_kyc(monkeypatch)
 
 @pytest.mark.parametrize('languages', ['', 'en'])
 def test_sparse_text_does_not_repeat_an_identical_full_english_read(monkeypatch, languages):
-    import time
-    import numpy as np
-    from core import pipeline
-    from core.preprocessor import PreprocessResult
     image = np.zeros((1000, 1600, 3), dtype=np.uint8)
     calls = []
     monkeypatch.setenv('DOCUMENT_OCR_KYC_LANGS', languages)

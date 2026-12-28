@@ -49,7 +49,7 @@ Resources:
           - HasInputBucket
           - Statement:
               - Effect: Allow
-                Action: s3:GetObject
+                Action: [s3:GetObject, s3:GetObjectVersion]
                 Resource: !Sub 'arn:${AWS::Partition}:s3:::${InputBucket}/${InputPrefix}*'
           - !Ref 'AWS::NoValue'
 Outputs:

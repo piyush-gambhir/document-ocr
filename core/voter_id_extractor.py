@@ -16,9 +16,6 @@ Robust against the real-world variation seen on these cards:
     as a bare value with a Hindi-only ("लिंग") label.
   * "Date of Birth" when present, otherwise "Age as on 1.1.YYYY" / "Age".
 
-The EPIC number format is validated in core.validators. This module only reads
-from core.validator / core.validators helpers — it does not mutate any shared
-state.
 """
 
 from __future__ import annotations
@@ -174,16 +171,7 @@ def _find_relation(regions: list[TextRegion]) -> tuple[str | None, str | None]:
         label = find_visual_field(regions, labels)
         if label is None:
             continue
-
-
-        if not _is_relation_label(label.text):
-            continue
-        letters = _ascii_letters(label.text)
-        if rtype.upper() not in letters:
-            continue
         value = find_label_value(regions, labels)
-        if value is None:
-            continue
         cleaned = _clean_value(value)
         if cleaned:
             return cleaned, rtype
@@ -331,8 +319,7 @@ def _age_from_fragment(text: str) -> str | None:
 
     without_dates = _DATE_RE.sub(" ", text)
 
-    without_years = re.sub(r"\b(19|20)\d{2}\b", " ", without_dates)
-    ints = _SMALL_INT_RE.findall(without_years)
+    ints = _SMALL_INT_RE.findall(without_dates)
     for candidate in ints:
         n = int(candidate)
         if 1 <= n <= 120:

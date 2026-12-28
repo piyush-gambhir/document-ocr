@@ -109,7 +109,7 @@ export DOCUMENT_OCR_S3_PREFIX=uploads/
 bash deploy/lambda/deploy.sh
 ```
 
-The role grants `s3:GetObject` only within that prefix; it cannot list, upload or
+The role grants `s3:GetObject` and `s3:GetObjectVersion` only within that prefix; it cannot list, upload or
 delete objects. Upload from your application using its own appropriate identity.
 For SSE-KMS objects, separately grant the runtime role decrypt permission on the
 specific KMS key. Direct synchronous invocation has a 6 MiB request limit, leaving

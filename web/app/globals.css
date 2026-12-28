@@ -17,11 +17,6 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -109,11 +104,6 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
 
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
   --success: oklch(0.79 0.14 160);
   --success-soft: oklch(0.79 0.14 160 / 14%);
   --info: oklch(0.8 0.04 250);
@@ -122,7 +112,6 @@
   --warning-soft: oklch(0.82 0.13 80 / 14%);
 
   --motion-fast: 120ms;
-  --motion-base: 200ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -200,13 +189,6 @@
 
   .btn-secondary:hover {
     background: color-mix(in oklab, var(--foreground) 16%, transparent);
-  }
-
-  .lede {
-    font-size: 1.125rem;
-    line-height: 1.55;
-    color: var(--muted-foreground);
-    text-wrap: pretty;
   }
 
   #nd-sidebar {

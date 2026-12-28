@@ -129,7 +129,6 @@ def test_checksum_valid_impossible_date_cannot_be_success(prepare):
 @pytest.mark.parametrize('hint', [None, 'passport'])
 def test_recovered_high_passport_routes_past_background_text(prepare, monkeypatch, hint):
     first, second = mrz_regions()
-    first.bbox = [[40, 183], [740, 183], [740, 213], [40, 213]]
     second.bbox = [[40, 220], [740, 220], [740, 250], [40, 250]]
     background = region('Background writing', 950)
     prepare([background], [second, background])
@@ -262,5 +261,24 @@ def test_other_quality_errors_are_not_overridden(monkeypatch):
 def test_preview_matches_a_scan_admitted_past_the_blur_gate(monkeypatch):
     _blurry_until_forced(monkeypatch)
     monkeypatch.setattr(pipeline, '_extract_targeted_regions', lambda _: mrz_regions())
-    monkeypatch.setattr(pipeline, 'input_bytes', lambda _source: b'jpeg')
     assert pipeline.preview_image(b'synthetic').shape == (1000, 800, 3)
+
+
+def test_passport_evidence_distinguishes_issuer_and_nationality(prepare):
+    rows = mrz_regions()
+    prepare(rows, rows)
+    result = pipeline.scan(b'synthetic', include_evidence=True)
+    for key, index in [('country_code', 0), ('surname', 0), ('nationality', 1), ('date_of_birth', 1)]:
+        assert [hit['bbox'] for hit in result.field_evidence[key]] == [rows[index].bbox]
+
+
+@pytest.mark.parametrize('operation', [pipeline.scan, pipeline.preview_image])
+def test_paths_are_preprocessed_from_detected_bytes(monkeypatch, tmp_path, operation):
+    path = tmp_path / 'input.jpg'
+    path.write_bytes(b'snapshot')
+    def prepare(data):
+        assert data == b'snapshot'
+        return PreprocessResult(np.zeros((8, 8, 3)))
+    monkeypatch.setattr(pipeline, 'preprocess', prepare)
+    monkeypatch.setattr(pipeline, '_scan_page', lambda *_: None)
+    operation(path)

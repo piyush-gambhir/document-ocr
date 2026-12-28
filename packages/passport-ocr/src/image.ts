@@ -21,7 +21,7 @@ export async function normalizeToBase64(input: ImageInput, signal?: AbortSignal)
 
   if (typeof input === 'string' && !isHttpUrl(input)) {
     validateBase64(input)
-    return input
+    return input.padEnd(Math.ceil(input.length / 4) * 4, '=')
   }
 
 

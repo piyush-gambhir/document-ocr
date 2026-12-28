@@ -4,22 +4,7 @@
   font-weight: 100 1000;
   font-display: swap;
 }
-@font-face {
-  font-family: HomePen;
-  src: url("./pen.woff2") format("woff2");
-  font-display: swap;
-}
 :root {
-  --paper: #fbfaf8;
-  --ink: #141312;
-  --canvas: color-mix(in srgb, var(--tint) 15%, #f9f9f8);
-  --rail: #f1f0ee;
-  --field: color-mix(in srgb, var(--tint) 25%, #ecebea);
-  --tint: #fbe1c8;
-  --wash:
-    radial-gradient(ellipse 65% 160% at 96% 40%, #decfff, transparent 83%),
-    radial-gradient(ellipse 52% 130% at 3% 110%, #ffcfaa, transparent 78%),
-    linear-gradient(112deg, #fff0dc, #fff5ec 58%, #decfff);
   --snap: cubic-bezier(0.19, 1, 0.22, 1);
 }
 body,
@@ -40,9 +25,6 @@ body {
   align-items: center;
   gap: 0.48rem;
   line-height: 1.15;
-  color: white;
-  background: #111;
-  padding: 0.58rem 0.78rem;
   border-radius: 0.8rem;
   font-size: 0.94rem;
   font-weight: 600;
@@ -50,35 +32,13 @@ body {
   white-space: nowrap;
 }
 .product-mark svg {
-  width: 1.22em;
-  height: 1.22em;
   flex: none;
 }
-.product-banner {
-  padding: clamp(1.4rem, 3.4vw, 3.25rem);
-  background: var(--wash);
-  color: var(--ink);
-  border-radius: 1.4rem;
-}
-.product-banner h1,
 #nd-page h1 {
   font-size: clamp(2rem, 3.5vw, 3.35rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.055em;
-}
-.product-banner p {
-  color: #4b4544;
-}
-.product-label {
-  display: block;
-  font:
-    400 1.07rem/1.3 HomePen,
-    cursive;
-  text-transform: uppercase;
-  color: #524948;
-  margin-bottom: 0.7rem;
-  letter-spacing: 0.02em;
 }
 .site-footer {
   background: #111;
@@ -109,9 +69,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .product-banner,
-  #nd-page h1,
-  .auth-card {
+  #nd-page h1 {
     animation: product-enter 0.55s var(--snap) backwards;
   }
   .product-mark svg {
@@ -142,7 +100,6 @@ body {
   html {
     scroll-behavior: auto;
   }
-  .product-banner,
   .product-mark svg {
     transition: none;
     animation: none;
@@ -262,17 +219,8 @@ html:root {
 #nd-page {
   line-height: 1.65;
 }
-#nd-page .product-banner {
-  margin-block-end: 0.7rem;
-}
-#nd-page .product-banner p {
-  margin-top: 0.85rem;
-  line-height: 1.5;
-  max-width: 63ch;
-}
 #nd-page .prose :where(h2, h3) {
   font-weight: 700;
-  letter-spacing: -0.034em;
 }
 #nd-page .prose a {
   text-underline-offset: 3px;
@@ -303,9 +251,6 @@ html:root {
     .border-e
   ) {
   border: 0;
-}
-#nd-page .prose :where(th, td) {
-  padding: 0.7rem 0.85rem;
 }
 #nd-page .prose :where(thead, tbody tr:nth-child(even)) {
   background: var(--field);
@@ -348,9 +293,7 @@ html:root {
 
 #nd-sidebar a[data-active] {
   color: color-mix(in srgb, var(--ink) 86%, transparent);
-  font-size: 0.91rem;
   font-weight: 480;
-  min-height: 2.45rem;
   gap: 0.68rem;
   border-radius: 0.58rem;
   transition:
@@ -371,11 +314,7 @@ html:root {
   font-weight: 570;
 }
 #nd-sidebar p {
-  color: color-mix(in srgb, var(--ink) 62%, transparent);
-  font-size: 0.71rem;
   font-weight: 650;
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
 }
 
 @media (max-width: 767px) {
@@ -384,16 +323,6 @@ html:root {
   select {
     font-size: 16px !important;
     scroll-margin-block: 5rem 7rem;
-  }
-  .product-banner {
-    padding: 1.25rem;
-    border-radius: 1.25rem;
-  }
-  .product-banner h1 {
-    font-size: clamp(1.8rem, 8vw, 2.25rem);
-  }
-  .product-banner p {
-    line-height: 1.45;
   }
 
   #nd-sidebar a[data-active],
@@ -444,19 +373,7 @@ html:root {
   --rail: #f0f1f3;
   --paper: #fff;
   --field: #f0f1f3;
-  --wash: transparent;
   --tint: #e4e6ea;
-}
-.product-banner {
-  background: transparent;
-  padding: 0;
-  gap: 12px;
-}
-.product-banner h1 {
-  font:
-    600 clamp(28px, 3vw, 42px)/1.12 HomeSans,
-    sans-serif;
-  letter-spacing: -0.05em;
 }
 :where(.workrail, aside) a[aria-current="page"] {
   background: white;

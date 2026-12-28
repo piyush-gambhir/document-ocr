@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import base64
-import binascii
 import json
 import logging
 import os
@@ -41,7 +40,7 @@ def _event_payload(event):
         if event.get('isBase64Encoded'):
             body = base64.b64decode(body, validate=True).decode('utf-8')
         parsed = json.loads(body)
-    except (ValueError, UnicodeDecodeError) as exc:
+    except ValueError as exc:
         raise ValueError('INVALID_REQUEST_BODY') from exc
     if not isinstance(parsed, dict):
         raise ValueError('INVALID_REQUEST_BODY')
@@ -71,10 +70,7 @@ def _read_s3(reference):
     try:
         if response.get('ContentLength', 0) > MAX_DECODED_SIZE:
             raise ValueError('FILE_TOO_LARGE')
-        data = body.read(MAX_DECODED_SIZE + 1)
-        if len(data) > MAX_DECODED_SIZE:
-            raise ValueError('FILE_TOO_LARGE')
-        return data
+        return body.read(MAX_DECODED_SIZE + 1)
     finally:
         body.close()
 
@@ -91,7 +87,7 @@ def _read_image(payload):
         raise ValueError('FILE_TOO_LARGE')
     try:
         return base64.b64decode(image, validate=True)
-    except (binascii.Error, ValueError) as exc:
+    except ValueError as exc:
         raise ValueError('INVALID_BASE64') from exc
 
 

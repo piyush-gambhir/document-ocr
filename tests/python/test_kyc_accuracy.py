@@ -6,7 +6,6 @@ documents or real personal values are used.
 
 from __future__ import annotations
 
-from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -16,7 +15,6 @@ from benchmarks.kyc_accuracy import (
     DOCUMENT_TYPES,
     ManifestError,
     evaluate_manifest,
-    field_block_for,
     normalize_value,
     validate_manifest,
 )
@@ -145,13 +143,36 @@ def _scanner_for(manifest, results):
     return scanner
 
 
+def _evaluate(manifest, results, tmp_path):
+    _create_assets(manifest, tmp_path)
+    return evaluate_manifest(manifest, _scanner_for(manifest, results), dataset_root=tmp_path)
+
+
+def test_missing_slice_rules():
+    manifest = _manifest()
+    manifest["thresholds"]["perSlice"] = {"dimensions": ["script"], "minimumSamples": 1}
+    with pytest.raises(ManifestError, match="perSlice.rules"):
+        validate_manifest(manifest)
+
+
+def test_asset_symlink_escape(tmp_path):
+    manifest = _manifest()
+    root = tmp_path / "dataset"
+    root.mkdir()
+    outside = tmp_path / "outside.bin"
+    outside.touch()
+    (root / manifest["samples"][0]["asset"]).symlink_to(outside)
+    with pytest.raises(ManifestError, match="escapes dataset root"):
+        evaluate_manifest(manifest, pytest.fail, dataset_root=root)
+
+
 def test_field_block_mapping_includes_current_and_future_types():
-    assert field_block_for("pan") == "panFields"
-    assert field_block_for("aadhaar") == "aadhaarFields"
-    assert field_block_for("driving_licence") == "drivingLicenceFields"
-    assert field_block_for("voter_id") == "voterIdFields"
-    assert field_block_for("nrega_job_card") == "nregaJobCardFields"
-    assert field_block_for("npr_letter") == "nprLetterFields"
+    assert DOCUMENT_FIELD_BLOCKS["pan"] == "panFields"
+    assert DOCUMENT_FIELD_BLOCKS["aadhaar"] == "aadhaarFields"
+    assert DOCUMENT_FIELD_BLOCKS["driving_licence"] == "drivingLicenceFields"
+    assert DOCUMENT_FIELD_BLOCKS["voter_id"] == "voterIdFields"
+    assert DOCUMENT_FIELD_BLOCKS["nrega_job_card"] == "nregaJobCardFields"
+    assert DOCUMENT_FIELD_BLOCKS["npr_letter"] == "nprLetterFields"
 
 
 def test_manifest_fails_closed_when_empty():
@@ -279,14 +300,9 @@ def test_duplicate_metadata_cannot_inflate_slice_sample_counts(key):
 
 def test_evaluator_reads_every_document_specific_field_block(tmp_path):
     manifest = _manifest()
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
 
-    report = evaluate_manifest(
-        manifest,
-        _scanner_for(manifest, results),
-        dataset_root=tmp_path,
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     assert report["passed"] is True
     assert report["summary"]["samples"] == len(DOCUMENT_TYPES) + 1
@@ -306,7 +322,6 @@ def test_evaluator_reads_every_document_specific_field_block(tmp_path):
 
 def test_exact_and_normalized_metrics_are_reported_separately(tmp_path):
     manifest = _manifest()
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
     pan_id = next(
         sample["id"]
@@ -315,11 +330,7 @@ def test_exact_and_normalized_metrics_are_reported_separately(tmp_path):
     )
     results[pan_id]["panFields"]["identifier"] = "synthetic-123"
 
-    report = evaluate_manifest(
-        manifest,
-        _scanner_for(manifest, results),
-        dataset_root=tmp_path,
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     assert report["summary"]["exactFieldAccuracy"] < 1.0
     assert report["summary"]["normalizedFieldAccuracy"] == 1.0
@@ -335,7 +346,6 @@ def test_false_success_is_counted_and_can_fail_a_threshold(tmp_path):
         if sample["id"] == "pan-negative-control"
     )
     manifest["thresholds"] = _thresholds(maxFalseSuccessRate=0.0)
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
     results[rejected["id"]] = {
         "status": "success",
@@ -343,11 +353,7 @@ def test_false_success_is_counted_and_can_fail_a_threshold(tmp_path):
         "panFields": {"name": "SYNTHETIC FALSE SUCCESS"},
     }
 
-    report = evaluate_manifest(
-        manifest,
-        _scanner_for(manifest, results),
-        dataset_root=tmp_path,
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     assert report["passed"] is False
     assert report["summary"]["expectedRejected"] == 1
@@ -361,14 +367,9 @@ def test_false_success_is_counted_and_can_fail_a_threshold(tmp_path):
 
 def test_report_contains_metadata_and_document_slices(tmp_path):
     manifest = _manifest()
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
 
-    report = evaluate_manifest(
-        manifest,
-        _scanner_for(manifest, results),
-        dataset_root=tmp_path,
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     assert report["slices"]["designFamily"]["synthetic_v1"]["samples"] == 7
     assert report["slices"]["yearBand"]["synthetic-2026"]["samples"] == 7
@@ -406,18 +407,13 @@ def test_wrong_document_classification_penalizes_fields_and_complete_record(
     tmp_path,
 ):
     manifest = _manifest()
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
     pan_sample = next(
         sample for sample in manifest["samples"] if sample["documentType"] == "pan"
     )
     results[pan_sample["id"]]["documentType"] = "aadhaar"
 
-    report = evaluate_manifest(
-        manifest,
-        _scanner_for(manifest, results),
-        dataset_root=tmp_path,
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     assert report["summary"]["classificationAccuracy"] < 1.0
     assert report["documents"]["pan"]["exactFieldAccuracy"] == 0.0
@@ -431,14 +427,9 @@ def test_per_slice_minimum_sample_gate_is_configurable(tmp_path):
         "minimumSamples": 8,
         "rules": {},
     }
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
 
-    report = evaluate_manifest(
-        manifest,
-        _scanner_for(manifest, results),
-        dataset_root=tmp_path,
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     assert report["passed"] is False
     assert any(
@@ -455,14 +446,9 @@ def test_slice_minimum_is_also_gated_per_document(tmp_path):
         "minimumSamples": 2,
         "rules": {},
     }
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
 
-    report = evaluate_manifest(
-        manifest,
-        _scanner_for(manifest, results),
-        dataset_root=tmp_path,
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     assert any(
         check["scope"] == "slice:designFamily=synthetic_v1"
@@ -482,8 +468,7 @@ def test_threshold_override_replaces_manifest_thresholds(tmp_path):
     manifest = _manifest()
     _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
-    strict = deepcopy(_thresholds())
-    strict["overall"]["minClassificationAccuracy"] = 1.0
+    strict = _thresholds(minClassificationAccuracy=1.0)
     pan_id = next(
         sample["id"]
         for sample in manifest["samples"]
@@ -508,14 +493,11 @@ def test_threshold_override_replaces_manifest_thresholds(tmp_path):
 def test_release_thresholds_use_unrounded_measurements(tmp_path):
     manifest = _manifest()
     manifest["thresholds"] = _thresholds(minExactFieldAccuracy=0.6666669)
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
     for sample in manifest["samples"][:2]:
         results[sample["id"]][DOCUMENT_FIELD_BLOCKS[sample["documentType"]]] = {}
 
-    report = evaluate_manifest(
-        manifest, _scanner_for(manifest, results), dataset_root=tmp_path
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     assert report["summary"]["exactFieldAccuracy"] == 4 / 6
     assert any(
@@ -528,13 +510,10 @@ def test_wrong_classification_cannot_get_credit_for_absent_fields(tmp_path):
     manifest = _manifest()
     sample = manifest["samples"][0]
     sample["expected"]["fields"]["optionalField"] = None
-    _create_assets(manifest, tmp_path)
     results = _successful_results(manifest)
     results[sample["id"]]["documentType"] = "aadhaar"
 
-    report = evaluate_manifest(
-        manifest, _scanner_for(manifest, results), dataset_root=tmp_path
-    )
+    report = _evaluate(manifest, results, tmp_path)
 
     fields = report["samples"][0]["fields"]
     assert fields["optionalField"]["exact"] is False

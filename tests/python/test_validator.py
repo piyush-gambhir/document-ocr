@@ -108,14 +108,12 @@ class TestValidation:
         assert result.confidence == expected_confidence
 
     def test_cross_match_name_fuzzy(self):
-        """Visual name matches MRZ surname → no NAME_MISMATCH warning."""
         mrz = _make_mrz(surname="SMITH")
         regions = _make_regions("SURNAME", "SMITH")
         result = validate(mrz=mrz, regions=regions)
         assert "NAME_MISMATCH" not in result.warnings
 
     def test_cross_match_name_mismatch(self):
-        """Visual name differs from MRZ surname → NAME_MISMATCH warning."""
         mrz = _make_mrz(surname="SMITH")
         regions = _make_regions("SURNAME", "JOHNSON")
         result = validate(mrz=mrz, regions=regions)
@@ -254,14 +252,12 @@ class TestValidation:
         assert value.text == "11/10/2011"
 
     def test_cross_match_dob_match(self):
-        """Visual DOB matches MRZ → no DOB_MISMATCH warning."""
         mrz = _make_mrz(dob="1990-03-15")
         regions = _make_regions("DATE OF BIRTH", "1990-03-15", label_y=200, value_y=250)
         result = validate(mrz=mrz, regions=regions)
         assert "DOB_MISMATCH" not in result.warnings
 
     def test_cross_match_dob_mismatch(self):
-        """Visual DOB differs from MRZ → DOB_MISMATCH warning."""
         mrz = _make_mrz(dob="1990-03-15")
         regions = _make_regions("DATE OF BIRTH", "1991-03-15", label_y=200, value_y=250)
         result = validate(mrz=mrz, regions=regions)
@@ -278,14 +274,12 @@ class TestValidation:
         assert "DOB_MISMATCH" not in result.warnings
 
     def test_country_code_valid(self):
-        """Known country code → no UNKNOWN_COUNTRY warning."""
         mrz = _make_mrz(country_code="IND")
         result = validate(mrz=mrz, regions=[])
         country_warnings = [w for w in result.warnings if "UNKNOWN_COUNTRY" in w]
         assert len(country_warnings) == 0
 
     def test_country_code_invalid(self):
-        """Unknown country code → UNKNOWN_COUNTRY_CODE_ZZZ warning."""
         mrz = _make_mrz(country_code="ZZZ")
         result = validate(mrz=mrz, regions=[])
         assert "UNKNOWN_COUNTRY_CODE_ZZZ" in result.warnings
@@ -315,13 +309,11 @@ class TestValidation:
         assert "INCOMPLETE_DATE_OF_BIRTH" in result.warnings
 
     def test_expiry_before_dob(self):
-        """Expiry date before DOB → EXPIRY_BEFORE_DOB error."""
         mrz = _make_mrz(dob="1990-03-15", expiry="1980-01-01")
         result = validate(mrz=mrz, regions=[])
         assert "EXPIRY_BEFORE_DOB" in result.errors
 
     def test_confidence_weighted_average(self):
-        """Explicit math check of the weighted-average formula."""
 
         mrz = _make_mrz(overall_valid=True)
 

@@ -131,15 +131,6 @@ def normalize_value(value: Any) -> Any:
     return normalize_value(str(value))
 
 
-def field_block_for(document_type: str) -> str:
-    """Return the camel-case result block for a supported KYC document type."""
-
-    try:
-        return DOCUMENT_FIELD_BLOCKS[document_type]
-    except KeyError as exc:
-        raise ManifestError(f"Unsupported KYC document type: {document_type}") from exc
-
-
 def _result_to_dict(result: Any) -> dict[str, Any]:
     if isinstance(result, Mapping):
         return dict(result)
@@ -150,13 +141,6 @@ def _result_to_dict(result: Any) -> dict[str, Any]:
             raise TypeError("scanner result to_dict() must return a mapping")
         return dict(converted)
     raise TypeError("scanner result must be a mapping or provide to_dict()")
-
-
-def result_fields_for(result: Mapping[str, Any], document_type: str) -> dict[str, Any]:
-    """Read the correct field block for ``document_type`` from a scan result."""
-
-    block = result.get(field_block_for(document_type))
-    return dict(block) if isinstance(block, Mapping) else {}
 
 
 @dataclass(frozen=True)
@@ -655,7 +639,7 @@ def validate_manifest(manifest: Any, *, field_blocks: Mapping[str, str] | None =
                 "thresholds.perSlice.minimumSamples must be a positive integer"
             )
         _validate_threshold_rules(
-            per_slice.get("rules", {}),
+            per_slice.get("rules"),
             "thresholds.perSlice.rules",
             require_all=False,
         )
@@ -699,15 +683,7 @@ def _sample_slice_values(sample: Mapping[str, Any]) -> dict[str, list[str]]:
         "captureType": [capture["type"]],
         **{
             f"quality.{name}": [quality[name]]
-            for name in (
-                "resolution",
-                "blur",
-                "glare",
-                "rotation",
-                "crop",
-                "perspective",
-                "compression",
-            )
+            for name in QUALITY_VALUES
         },
     }
 
@@ -807,15 +783,12 @@ def evaluate_manifest(
     field_blocks = DOCUMENT_FIELD_BLOCKS if field_blocks is None else field_blocks
     document_types = tuple(field_blocks)
     validate_manifest(manifest, field_blocks=field_blocks)
-    root = Path(dataset_root)
+    root = Path(dataset_root).resolve()
     threshold_config = dict(
         manifest["thresholds"] if thresholds is None else thresholds
     )
-
-
-    override_manifest = dict(manifest)
-    override_manifest["thresholds"] = threshold_config
-    validate_manifest(override_manifest, field_blocks=field_blocks)
+    if thresholds is not None:
+        validate_manifest({**manifest, "thresholds": threshold_config}, field_blocks=field_blocks)
 
     overall = MetricAccumulator()
     documents = {name: MetricAccumulator() for name in document_types}
@@ -831,7 +804,9 @@ def evaluate_manifest(
     sample_reports: list[dict[str, Any]] = []
 
     for sample in manifest["samples"]:
-        asset_path = root / sample["asset"]
+        asset_path = (root / sample["asset"]).resolve()
+        if not asset_path.is_relative_to(root):
+            raise ManifestError(f"sample {sample['id']} asset escapes dataset root")
         if not asset_path.is_file():
             raise ManifestError(
                 f"sample {sample['id']} asset does not exist: {asset_path}"
@@ -935,29 +910,22 @@ def evaluate_manifest(
 
     per_slice = threshold_config.get("perSlice")
     if per_slice is not None:
+        def check_slice(scope, metrics):
+            minimum = per_slice["minimumSamples"]
+            checks.append({
+                "scope": scope,
+                "rule": "minimumSamples",
+                "metric": "samples",
+                "actual": metrics["samples"],
+                "threshold": minimum,
+                "operator": ">=",
+                "passed": metrics["samples"] >= minimum,
+            })
+            checks.extend(_threshold_checks(metrics, per_slice["rules"], scope))
+
         for dimension in per_slice["dimensions"]:
             for value, metrics in slice_metrics[dimension].items():
-                sample_count_passed = metrics["samples"] >= per_slice[
-                    "minimumSamples"
-                ]
-                checks.append(
-                    {
-                        "scope": f"slice:{dimension}={value}",
-                        "rule": "minimumSamples",
-                        "metric": "samples",
-                        "actual": metrics["samples"],
-                        "threshold": per_slice["minimumSamples"],
-                        "operator": ">=",
-                        "passed": sample_count_passed,
-                    }
-                )
-                checks.extend(
-                    _threshold_checks(
-                        metrics,
-                        per_slice.get("rules", {}),
-                        f"slice:{dimension}={value}",
-                    )
-                )
+                check_slice(f"slice:{dimension}={value}", metrics)
         for document_type, dimensions in document_slice_metrics.items():
             for dimension in per_slice["dimensions"]:
                 for value, metrics in dimensions[dimension].items():
@@ -965,29 +933,7 @@ def evaluate_manifest(
                         f"document-slice:{document_type}:"
                         f"{dimension}={value}"
                     )
-                    checks.append(
-                        {
-                            "scope": scope,
-                            "rule": "minimumSamples",
-                            "metric": "samples",
-                            "actual": metrics["samples"],
-                            "threshold": per_slice["minimumSamples"],
-                            "operator": ">=",
-                            "passed": (
-                                metrics["samples"]
-                                >= per_slice["minimumSamples"]
-                            ),
-                        }
-                    )
-                    checks.extend(
-                        _threshold_checks(
-                            metrics,
-                            per_slice.get("rules", {}),
-                            scope,
-                        )
-                    )
-
-
+                    check_slice(scope, metrics)
 
     if summary_metrics["runtimeErrors"]:
         checks.append(

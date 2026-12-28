@@ -168,8 +168,6 @@ def recover_travel_mrz(image, regions: list[TextRegion], recognize_line) -> list
                 or max(read.confidence for read in reads) < .90):
             return regions
         replacements[id(region)] = min(reads, key=lambda read: read.confidence)
-    if not replacements:
-        return regions
     new_header, new_body = replacements.get(id(header), header), replacements.get(id(body), body)
     new_first, new_second = _clean_mrz_text(new_header.text), _clean_mrz_text(new_body.text)
     checked = _checked(new_first, new_second, new_header, new_body)

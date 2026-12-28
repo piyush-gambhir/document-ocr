@@ -34,7 +34,6 @@ _PINCODE_RE = re.compile(r"\b(\d{6})\b")
 
 
 _VID_RE = re.compile(r"\b\d{4}\s?\d{4}\s?\d{4}\s?\d{4}\b")
-_VID_LABEL_RE = re.compile(r"\bVID\b", re.IGNORECASE)
 
 
 
@@ -103,8 +102,6 @@ def _is_name_like(text: str) -> bool:
     if not letters:
         return False
 
-    if _devanagari_ratio(stripped) > 0.5:
-        return False
     if sum(1 for c in letters if ord(c) > 127) / len(letters) > 0.5:
         return False
 
@@ -146,7 +143,6 @@ def _find_dob_region(regions: list[TextRegion]) -> TextRegion | None:
         upper = region.text.upper()
         has_birth_label = (
             "DOB" in upper
-            or "YEAR OF BIRTH" in upper
             or "YOB" in upper
             or "BIRTH" in upper
             or "जन्म" in region.text
@@ -252,7 +248,8 @@ def extract_aadhaar(regions: list[TextRegion]) -> AadhaarFields:
     joined = " ".join(r.text for r in regions if r.text.strip())
 
 
-    cleaned, fields.vid = _strip_vid(joined)
+    # A date's final four digits can otherwise join the next three number groups.
+    cleaned, fields.vid = _strip_vid(_DATE_RE.sub(" ", joined))
 
     fields.aadhaar_number = extract_aadhaar_number(cleaned)
     fields.checksum_valid = is_valid_aadhaar(cleaned)

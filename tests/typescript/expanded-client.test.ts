@@ -97,6 +97,18 @@ describe('expanded HTTP client', () => {
 describe('persistent jobs', () => {
   const queued = { id: 'job-1', status: 'queued', createdAt: 1, expiresAt: 61, attempts: 0, error: null }
 
+  it('rejects array-valued status fields across endpoints', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(response({ ...result, status: ['success'] }))
+      .mockResolvedValueOnce(response({ results: [result], status: ['success'], errors: [] }))
+      .mockResolvedValueOnce(response({ ...queued, status: ['queued'] }))
+    vi.stubGlobal('fetch', fetch)
+    const client = new DocumentOCR({ mode: 'http', endpoint: 'https://ocr.example', retries: 0 })
+    await expect(client.scan(Buffer.from('image'))).rejects.toThrow('Invalid OCR response')
+    await expect(client.scanBatch([Buffer.from('image')])).rejects.toThrow('Invalid OCR response')
+    await expect(client.job('job-1')).rejects.toThrow('Invalid OCR response')
+  })
+
   it('submits grouped job options, reads completion, and deletes results', async () => {
     const fetch = vi.fn().mockResolvedValueOnce(response(queued, 202))
       .mockResolvedValueOnce(response({ ...queued, status: 'succeeded', result: { status: 'success', results: [result], errors: [] } }))
