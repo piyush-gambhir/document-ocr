@@ -85,7 +85,6 @@ def _finish(document_type: str, lines: list[str], regions: list[TextRegion], fie
     surname, _, given = name_line.partition("<<")
     fields.update({"surname": _name(surname) or None, "given_names": _name(given) or None, "country_code": lines[0][2:5], "mrz_raw": lines})
     errors = [f"MRZ_{key.upper()}_FAILED" for key, value in checks.items() if value is False]
-    warnings = []
     for field_name in ("date_of_birth", "expiry_date"):
         if fields.get(field_name) is None:
             errors.append(f"MISSING_OR_INVALID_{field_name.upper()}")
@@ -98,8 +97,20 @@ def _finish(document_type: str, lines: list[str], regions: list[TextRegion], fie
         errors.append("UNKNOWN_NATIONALITY")
     checks["mrz_checksums_valid"] = all(checks.values())
     checks["issuer_authenticated"] = False
-    evidence = {name: _evidence(regions) for name, value in fields.items() if value is not None}
-    return TravelMRZResult(document_type, issuing_country, fields, evidence, checks, errors, warnings)
+    visa = document_type == "visa"
+    line_index = {
+        "country_code": 0, "uscis_number": 0, "card_number": 0,
+        "document_number": 1 if visa else 0,
+        "surname": 0 if visa else 2, "given_names": 0 if visa else 2,
+        "date_of_birth": 1, "expiry_date": 1, "sex": 1, "nationality": 1, "country_of_birth": 1,
+    }
+    evidence = {}
+    for name, value in fields.items():
+        if value is not None:
+            # Raw data and visa format describe the entire MRZ.
+            sources = [regions[line_index[name]]] if name in line_index else regions
+            evidence[name] = _evidence(sources)
+    return TravelMRZResult(document_type, issuing_country, fields, evidence, checks, errors)
 
 
 def _parse_td1(document_type: str, lines: list[str], regions: list[TextRegion]) -> TravelMRZResult:
@@ -131,11 +142,10 @@ def _parse_td1(document_type: str, lines: list[str], regions: list[TextRegion]) 
     }
     if document_type in ("us_green_card", "us_ead"):
         fields.pop("document_number")
-        fields.pop("nationality")
         fields["uscis_number"] = number.rstrip("<")
         fields["card_number"] = first[15:30].rstrip("<") or None
 
-        fields["country_of_birth"] = second[15:18].replace("<", "") or None
+        fields["country_of_birth"] = fields.pop("nationality")
     result = _finish(document_type, [first, second, surname_line], regions, fields, checks, surname_line)
     if document_type in ("us_green_card", "us_ead"):
         if not re.fullmatch(r"[0-9]{9}", fields["uscis_number"] or ""):

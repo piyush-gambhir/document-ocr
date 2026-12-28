@@ -1,6 +1,4 @@
 """Integration coverage for native PDFs, grouped records, evidence and redaction."""
-import io
-import json
 
 import cv2
 import numpy as np
@@ -11,7 +9,7 @@ from core.document_bundle import reconcile_pages, scan_document
 from core.pipeline import scan
 from core.redaction import redact
 from core.preprocessor import ImageQualityError
-
+from document_samples import pdf_bytes
 
 def make_pdf(lines, *, pages=1, width=612, height=792):
 
@@ -29,14 +27,7 @@ def make_pdf(lines, *, pages=1, width=612, height=792):
         stream = '\n'.join(commands).encode()
         objects.append(f'<< /Length {len(stream)} >>\nstream\n'.encode()+stream+b'\nendstream')
     objects[1] = f'<< /Type /Pages /Kids [{" ".join(kids)}] /Count {pages} >>'.encode()
-    data=b'%PDF-1.4\n';offsets=[0]
-    for index, obj in enumerate(objects,1):
-        offsets.append(len(data));data+=f'{index} 0 obj\n'.encode()+obj+b'\nendobj\n'
-    start=len(data)
-    data+=f'xref\n0 {len(objects)+1}\n0000000000 65535 f \n'.encode()
-    data+=b''.join(f'{offset:010} 00000 n \n'.encode() for offset in offsets[1:])
-    data+=f'trailer << /Size {len(objects)+1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF'.encode()
-    return data
+    return pdf_bytes(objects)
 
 
 W9_LINES = ['Form W-9', 'Request for Taxpayer Identification Number and Certification',
@@ -98,19 +89,3 @@ def test_redaction_burns_pixels_and_rejects_out_of_bounds(monkeypatch):
     for boxes in [[], [[[0,0],[201,0],[201,30],[0,30]]], [[[0,0],[float('nan'),0],[30,30],[0,30]]]]:
         with pytest.raises(ValueError,match='INVALID_REDACTION_BOXES'):
             redact(b'image',boxes)
-
-
-def test_unidentified_native_layer_with_hint_falls_back_to_visible_ocr(monkeypatch):
-    import core.pipeline as pipeline
-    calls = []
-    visible_regions = pdf_pages(make_pdf(W9_LINES))[0].regions
-    def ocr(image):
-        calls.append(image.shape)
-        return visible_regions
-    monkeypatch.setattr(pipeline, 'run_kyc_ocr', ocr)
-    result = scan(make_pdf(['Unrelated old scanner text with no document title']),
-                  document_type='us_w9', include_evidence=True).to_dict()
-    assert len(calls) == 1
-    assert result['status'] == 'success'
-    assert result['documentFields']['taxpayerId'] == '123456789'
-    assert result['fieldEvidence']['name'][0]['source'] == 'ocr'

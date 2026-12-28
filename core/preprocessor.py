@@ -147,9 +147,6 @@ def _detect_document(img: np.ndarray) -> tuple[np.ndarray | None, list[str]]:
 
     contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-    if not contours:
-        warnings.append("NO_DOCUMENT_BOUNDARY_DETECTED")
-        return None, warnings
 
 
     contours = sorted(contours, key=cv2.contourArea, reverse=True)
@@ -226,11 +223,6 @@ def _resize(img: np.ndarray) -> np.ndarray:
     return img
 
 
-def _normalise(img: np.ndarray) -> np.ndarray:
-    """Downscale to standard width (if larger) and apply CLAHE contrast enhancement."""
-    return enhance_contrast(_resize(img))
-
-
 def enhance_contrast(img: np.ndarray) -> np.ndarray:
     """Enhance contrast without resizing or moving any evidence coordinates."""
 
@@ -294,6 +286,6 @@ def preprocess(
             warnings.append("PERSPECTIVE_CORRECTION_DISCARDED")
 
     unenhanced = _resize(img)
-    img = _normalise(unenhanced)
+    img = enhance_contrast(unenhanced)
 
     return PreprocessResult(image=img, warnings=warnings, unenhanced_image=unenhanced)

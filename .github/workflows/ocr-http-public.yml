@@ -3,7 +3,7 @@ name: Public OCR HTTP regression
 on:
   push:
     branches: [main]
-    paths:
+    paths: &ocr_paths
       - 'core/**'
       - 'deploy/docker/**'
       - 'benchmarks/**'
@@ -14,16 +14,7 @@ on:
       - 'pyproject.toml'
       - '.github/workflows/ocr-http-public.yml'
   pull_request:
-    paths:
-      - 'core/**'
-      - 'deploy/docker/**'
-      - 'benchmarks/**'
-      - '!benchmarks/**/*.md'
-      - '!benchmarks/reports/**'
-      - '!benchmarks/document_dataset_coverage.json'
-      - 'requirements.lock'
-      - 'pyproject.toml'
-      - '.github/workflows/ocr-http-public.yml'
+    paths: *ocr_paths
   workflow_dispatch:
     inputs:
       base_ref:
@@ -40,30 +31,19 @@ concurrency:
 
 jobs:
   http-shard:
-    name: HTTP (${{ matrix.role }} ${{ matrix.suite }})
+    name: HTTP (${{ matrix.role }} ${{ matrix.suite.name }})
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - role: baseline
-            suite: routes
+        role: [baseline, candidate]
+        suite:
+          - name: routes
             args: '--concurrency 1'
-          - role: baseline
-            suite: c2
+          - name: c2
             args: '--concurrency 1 2 --skip-route-checks'
-          - role: baseline
-            suite: c4
-            args: '--concurrency 1 4 --skip-route-checks'
-          - role: candidate
-            suite: routes
-            args: '--concurrency 1'
-          - role: candidate
-            suite: c2
-            args: '--concurrency 1 2 --skip-route-checks'
-          - role: candidate
-            suite: c4
+          - name: c4
             args: '--concurrency 1 4 --skip-route-checks'
     env:
       OCR_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base_ref }}
@@ -91,26 +71,26 @@ jobs:
           uv run --no-sync python -m benchmarks.public_data fetch-samples
           uv run --no-sync python -m benchmarks.public_data fetch-samples --manifest benchmarks/public_expansion_samples.json
       - name: Save the checksum-pinned samples
-        if: github.event_name == 'push' && matrix.role == 'candidate' && matrix.suite == 'routes' && steps.samples_cache.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && matrix.role == 'candidate' && matrix.suite.name == 'routes' && steps.samples_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: benchmark-data/samples
           key: ${{ steps.samples_cache.outputs.cache-primary-key }}
-      - name: Measure baseline (${{ matrix.suite }})
+      - name: Measure baseline (${{ matrix.suite.name }})
         if: matrix.role == 'baseline'
         run: |
           resolved_ref=$(git rev-parse --verify --end-of-options "${OCR_BASE_REF}^{commit}")
           baseline_dir=$(mktemp -d "$RUNNER_TEMP/ocr-http-base.XXXXXX")
           git archive "$resolved_ref" core deploy | tar -x -C "$baseline_dir"
-          uv run --no-sync python -m benchmarks.http_accuracy --source "$baseline_dir" ${{ matrix.args }} --output benchmark-data/ci/shard.json || test -s benchmark-data/ci/shard.json
-      - name: Measure candidate (${{ matrix.suite }})
+          uv run --no-sync python -m benchmarks.http_accuracy --source "$baseline_dir" ${{ matrix.suite.args }} --output benchmark-data/ci/shard.json || test -s benchmark-data/ci/shard.json
+      - name: Measure candidate (${{ matrix.suite.name }})
         if: matrix.role == 'candidate'
         run: |
-          uv run --no-sync python -m benchmarks.http_accuracy ${{ matrix.args }} --output benchmark-data/ci/shard.json || test -s benchmark-data/ci/shard.json
+          uv run --no-sync python -m benchmarks.http_accuracy ${{ matrix.suite.args }} --output benchmark-data/ci/shard.json || test -s benchmark-data/ci/shard.json
       - name: Upload shard report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ocr-http-${{ matrix.role }}-${{ matrix.suite }}
+          name: ocr-http-${{ matrix.role }}-${{ matrix.suite.name }}
           path: benchmark-data/ci/shard.json
           retention-days: 1
 
@@ -144,6 +124,13 @@ jobs:
               routes = json.loads((root / f'ocr-http-{role}-routes' / 'shard.json').read_text())
               c2 = json.loads((root / f'ocr-http-{role}-c2' / 'shard.json').read_text())
               c4 = json.loads((root / f'ocr-http-{role}-c4' / 'shard.json').read_text())
+              provenance = routes['provenance']
+              if provenance['clientConfig']['routeChecks'] is not True:
+                  raise SystemExit(f'missing HTTP route checks for {role}')
+              expected = {**provenance, 'clientConfig': {**provenance['clientConfig'], 'routeChecks': False}}
+              for level, shard in ((2, c2), (4, c4)):
+                  if shard['provenance'] != expected:
+                      raise SystemExit(f'incompatible HTTP provenance for {role} at concurrency {level}')
               merged = dict(routes)
               merged['concurrency'] = {
                   '1': routes['concurrency']['1'],
@@ -159,11 +146,6 @@ jobs:
 
           before = load_role('baseline')
           after = load_role('candidate')
-          # Keep provenance aligned across parallel shards of the same runner image; fail if key metadata differs.
-          for key in ('manifestSha256', 'evaluatorSha256', 'scorerSha256', 'modelSha256', 'python', 'cpuCount', 'packages', 'kycLanguages', 'serverConfig', 'clientConfig'):
-              if before['provenance'].get(key) != after['provenance'].get(key):
-                  raise SystemExit(f'incompatible HTTP provenance: {key}')
-          after['provenance']['platform'] = before['provenance']['platform']
           comparison = compare(after, before)
           after['comparison'] = comparison
           pathlib.Path('benchmark-data/ci/http-public-after.json').write_text(json.dumps(after, indent=2) + '\n')

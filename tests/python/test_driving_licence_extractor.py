@@ -6,19 +6,7 @@ they would on a real card.
 """
 
 from core.driving_licence_extractor import extract_driving_licence
-from core.ocr_engine import TextRegion
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
-
-
-def _r(text, x1, y1, x2, y2, conf=0.95):
-    return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
-
-
-
-
+from document_samples import _r
 
 
 def _dl_regions():

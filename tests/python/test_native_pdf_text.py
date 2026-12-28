@@ -9,6 +9,7 @@ from core.barcodes import _channel_mean
 from core.document_input import pdf_pages
 from core.ocr_engine import TextRegion
 from core.preprocessor import ImageQualityError
+from document_samples import pdf_bytes
 
 PLAIN = b'BT /F1 16 Tf 60 700 Td 26 TL (Name: JANE SAMPLE) Tj T* (second line-) Tj T* (end) Tj ET'
 CODES = b'BT /F1 16 Tf 60 700 Td 26 TL (xABCDEy ABCDE) Tj T* (A) Tj T* (plain) Tj T* (BA end) Tj ET'
@@ -32,13 +33,7 @@ def make_pdf(content, unicode_map=None, page_attributes=b''):
                b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica' + to_unicode + b' >>', stream(cmap),
                b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> '
                b'/Contents 6 0 R ' + page_attributes + b' >>', stream(content)]
-    data, offsets = b'%PDF-1.4\n', []
-    for number, obj in enumerate(objects, 1):
-        offsets.append(len(data))
-        data += b'%d 0 obj\n' % number + obj + b'\nendobj\n'
-    start = len(data)
-    data += b'xref\n0 7\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % offset for offset in offsets)
-    return data + b'trailer << /Size 7 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF' % start
+    return pdf_bytes(objects)
 
 
 def reference_regions(textpage, converter, width, height):

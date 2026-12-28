@@ -9,18 +9,10 @@ import numpy as np
 import pytest
 
 import core.pipeline as pipeline
-from core.ocr_engine import TextRegion
+from document_samples import _aadhaar_front, _npr_regions, _r
 from core.nrega_extractor import NregaFields, NregaMember
 from core.pipeline import DocumentScanResult, PanFields, scan
 from core.preprocessor import PreprocessResult
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
-
-
-def _r(text, x1, y1, x2, y2, conf=0.95):
-    return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
 
 
 def _pan_regions():
@@ -34,16 +26,6 @@ def _pan_regions():
         _r("MOHAN SHARMA", 40, 278, 320, 310),
         _r("Date of Birth", 40, 330, 220, 355),
         _r("15/08/1985", 40, 358, 220, 388),
-    ]
-
-
-def _aadhaar_regions():
-    return [
-        _r("Government of India", 120, 20, 480, 50),
-        _r("ANJALI VERMA", 120, 120, 360, 150),
-        _r("DOB : 14/07/1994", 120, 160, 360, 188),
-        _r("Female", 120, 196, 240, 224),
-        _r("9998 8877 7669", 120, 260, 380, 292),
     ]
 
 
@@ -118,23 +100,6 @@ def _nrega_regions():
     ]
 
 
-def _npr_regions():
-    return [
-        _r("OFFICE OF THE REGISTRAR GENERAL, INDIA", 40, 20, 620, 50),
-        _r("NATIONAL POPULATION REGISTER", 120, 60, 540, 92),
-        _r("Reference No: NPR/DL/2024/004217", 40, 120, 560, 148),
-        _r("Name of Resident: ASHA VERMA", 40, 165, 500, 193),
-        _r(
-            "Address of Resident: 14, LAKE VIEW ROAD, NEW DELHI 110019",
-            40,
-            210,
-            760,
-            238,
-        ),
-        _r("Date of Issue: 14/03/2024", 40, 260, 420, 288),
-    ]
-
-
 @pytest.fixture
 def stub_ocr(monkeypatch):
     """Stub preprocess + run_ocr so scan() routes deterministically."""
@@ -176,7 +141,7 @@ class TestRouting:
     @pytest.mark.parametrize(
         ("regions", "document_type", "result_attribute", "identifier_attribute"),
         [
-            (_aadhaar_regions(), "aadhaar", "aadhaar_fields", "aadhaar_number"),
+            (_aadhaar_front(), "aadhaar", "aadhaar_fields", "aadhaar_number"),
             (_voter_id_regions(), "voter_id", "voter_id_fields", "epic_number"),
             (
                 _nrega_regions(),
@@ -373,21 +338,10 @@ class TestRouting:
         assert result.driving_licence_fields.dl_number == "MH1220110012345"
 
     def test_full_page_kyc_ocr_is_reachable_when_bottom_probe_is_empty(
-        self, monkeypatch
+        self, monkeypatch, stub_ocr
     ):
         monkeypatch.setenv("DOCUMENT_OCR_KYC_LANGS", "en,devanagari")
-        image = np.zeros((1000, 800, 3), dtype=np.uint8)
-        monkeypatch.setattr(
-            pipeline,
-            "preprocess",
-            lambda _: PreprocessResult(image=image, warnings=[]),
-        )
-        monkeypatch.setattr(pipeline, "run_ocr", lambda img, **kw: [])
-        monkeypatch.setattr(
-            pipeline,
-            "run_kyc_ocr",
-            lambda img, **kw: _npr_regions(),
-        )
+        stub_ocr([], kyc_regions=_npr_regions())
 
         result = scan(b"fake")
 

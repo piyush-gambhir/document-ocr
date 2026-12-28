@@ -87,9 +87,7 @@ def _find_pan_number(regions: list[TextRegion]) -> str | None:
         regions, ["PERMANENT ACCOUNT NUMBER", "PERMANENT ACCOUNT NUMBER CARD", "PAN"]
     )
     if labelled and is_valid_pan(labelled):
-        pan = normalize_pan(labelled)
-        if pan:
-            return pan
+        return normalize_pan(labelled)
 
     shaped_fallback: str | None = None
     for region in regions:

@@ -45,23 +45,23 @@ def configured_kyc_languages(raw: str | None = None) -> tuple[str, ...]:
     if not configured or not configured.strip():
         return ()
 
-    requested = [
-        token.strip().lower()
-        for token in configured.split(",")
-        if token.strip()
-    ]
-    invalid = sorted(set(requested) - SUPPORTED_KYC_LANGS)
+    return _validate_languages(configured.split(","))
+
+
+def _validate_languages(tokens: Iterable[str]) -> tuple[str, ...]:
+    normalized = (str(token).strip().lower() for token in tokens)
+    languages = tuple(dict.fromkeys(token for token in normalized if token))
+    invalid = sorted(set(languages) - SUPPORTED_KYC_LANGS)
     if invalid:
         raise KycOCRConfigError(
             f"Unsupported KYC OCR languages: {invalid}"
         )
 
-    languages = list(dict.fromkeys(requested))
     if len(languages) > MAX_CONFIGURED_LANGUAGES:
         raise KycOCRConfigError(
             f"At most {MAX_CONFIGURED_LANGUAGES} KYC OCR languages may be used"
         )
-    return tuple(languages)
+    return languages
 
 
 def run_kyc_ocr(
@@ -71,32 +71,12 @@ def run_kyc_ocr(
 ) -> list[TextRegion]:
     """Run the default or explicitly configured OCR passes for KYC documents."""
     selected = (
-        tuple(
-            dict.fromkeys(
-                str(language).strip().lower()
-                for language in languages
-                if str(language).strip()
-            )
-        )
+        _validate_languages(languages)
         if languages is not None
         else configured_kyc_languages()
     )
     if not selected:
         return run_ocr(image)
-
-    invalid = [
-        language
-        for language in selected
-        if language not in SUPPORTED_KYC_LANGS
-    ]
-    if invalid:
-        raise KycOCRConfigError(
-            f"Unsupported KYC OCR languages: {sorted(set(invalid))}"
-        )
-    if len(selected) > MAX_CONFIGURED_LANGUAGES:
-        raise KycOCRConfigError(
-            f"At most {MAX_CONFIGURED_LANGUAGES} KYC OCR languages may be used"
-        )
 
     regions: list[TextRegion] = []
     with shared_page_reads(image):
@@ -117,17 +97,13 @@ def _deduplicate_regions(regions: list[TextRegion]) -> list[TextRegion]:
         tuple[tuple[tuple[int, int], ...], str],
         TextRegion,
     ] = {}
-    order: list[tuple[tuple[tuple[int, int], ...], str]] = []
 
     for region in regions:
         geometry = tuple(tuple(point) for point in region.bbox)
         normalized_text = " ".join(region.text.split()).casefold()
         key = (geometry, normalized_text)
         previous = deduplicated.get(key)
-        if previous is None:
-            order.append(key)
-            deduplicated[key] = region
-        elif region.confidence > previous.confidence:
+        if previous is None or region.confidence > previous.confidence:
             deduplicated[key] = region
 
-    return [deduplicated[key] for key in order]
+    return list(deduplicated.values())

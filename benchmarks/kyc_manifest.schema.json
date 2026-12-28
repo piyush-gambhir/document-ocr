@@ -28,15 +28,7 @@
       "uniqueItems": true,
       "items": {
         "$ref": "#/$defs/documentType"
-      },
-      "allOf": [
-        { "contains": { "const": "pan" } },
-        { "contains": { "const": "aadhaar" } },
-        { "contains": { "const": "driving_licence" } },
-        { "contains": { "const": "voter_id" } },
-        { "contains": { "const": "nrega_job_card" } },
-        { "contains": { "const": "npr_letter" } }
-      ]
+      }
     },
     "requiredSlices": {
       "$ref": "#/$defs/requiredSliceMap"
@@ -115,50 +107,23 @@
         "npr_letter"
       ]
     },
+    "threshold": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
     "thresholdRules": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "minClassificationAccuracy": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "minExpectedAcceptanceRate": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "minExactFieldAccuracy": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "minNormalizedFieldAccuracy": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "minCompleteRecordAccuracy": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "minNormalizedCompleteRecordAccuracy": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "maxFalseSuccessRate": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "maxRuntimeErrorRate": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        }
+        "minClassificationAccuracy": { "$ref": "#/$defs/threshold" },
+        "minExpectedAcceptanceRate": { "$ref": "#/$defs/threshold" },
+        "minExactFieldAccuracy": { "$ref": "#/$defs/threshold" },
+        "minNormalizedFieldAccuracy": { "$ref": "#/$defs/threshold" },
+        "minCompleteRecordAccuracy": { "$ref": "#/$defs/threshold" },
+        "minNormalizedCompleteRecordAccuracy": { "$ref": "#/$defs/threshold" },
+        "maxFalseSuccessRate": { "$ref": "#/$defs/threshold" },
+        "maxRuntimeErrorRate": { "$ref": "#/$defs/threshold" }
       }
     },
     "thresholds": {
@@ -218,23 +183,7 @@
               "minItems": 1,
               "uniqueItems": true,
               "items": {
-                "enum": [
-                  "designFamily",
-                  "yearBand",
-                  "issuer",
-                  "state",
-                  "language",
-                  "script",
-                  "side",
-                  "captureType",
-                  "quality.resolution",
-                  "quality.blur",
-                  "quality.glare",
-                  "quality.rotation",
-                  "quality.crop",
-                  "quality.perspective",
-                  "quality.compression"
-                ]
+                "$ref": "#/$defs/requiredSliceMap/propertyNames"
               }
             },
             "minimumSamples": {

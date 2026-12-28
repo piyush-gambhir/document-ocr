@@ -25,8 +25,7 @@ describe('DocumentOCR client', () => {
 
   it('warns if endpoint is provided in local mode', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const client = new DocumentOCR({ endpoint: 'http://localhost:8000' })
-    expect(client).toBeDefined()
+    new DocumentOCR({ endpoint: 'http://localhost:8000' })
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('endpoint is ignored in local mode'),
     )
@@ -34,8 +33,7 @@ describe('DocumentOCR client', () => {
 
   it('does not warn when endpoint is provided in http mode', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const client = new DocumentOCR({ mode: 'http', endpoint: 'http://localhost:8000' })
-    expect(client).toBeDefined()
+    new DocumentOCR({ mode: 'http', endpoint: 'http://localhost:8000' })
     expect(warnSpy).not.toHaveBeenCalled()
   })
 })

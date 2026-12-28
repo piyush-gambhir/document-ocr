@@ -2,10 +2,7 @@
 
 from core.document_classifier import classify_document
 from core.ocr_engine import TextRegion
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+from document_samples import _bbox
 
 
 def _r(text, x1=40, y1=20, x2=400, y2=50, conf=0.95):

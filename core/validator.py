@@ -323,31 +323,20 @@ def validate(
                     warnings.append("NAME_MISMATCH")
 
 
-        dob_label = find_visual_field(regions, ["DATE OF BIRTH", "BIRTH DATE", "DOB", "NAISSANCE"])
-        if dob_label and mrz.date_of_birth.value:
-            dob_value = find_visual_value_near(regions, dob_label)
-            if dob_value:
+        for labels, expected, warning in (
+            (["DATE OF BIRTH", "BIRTH DATE", "DOB", "NAISSANCE"], mrz.date_of_birth.value, "DOB_MISMATCH"),
+            (["DATE OF EXPIRY", "EXPIRY DATE", "DATE OF EXPIRATION", "EXPIRY", "EXPIRATION", "VALID UNTIL"],
+             mrz.expiry_date.value, "EXPIRY_DATE_MISMATCH"),
+        ):
+            label = find_visual_field(regions, labels)
+            value = find_visual_value_near(regions, label) if label and expected else None
+            if value:
                 cross_total += 1
-                visual_date = _parse_date_flexible(dob_value.text)
-                if visual_date and str(visual_date) == mrz.date_of_birth.value:
+                visual_date = _parse_date_flexible(value.text)
+                if visual_date and str(visual_date) == expected:
                     cross_matches += 1
                 else:
-                    warnings.append("DOB_MISMATCH")
-
-
-        exp_label = find_visual_field(
-            regions,
-            ["DATE OF EXPIRY", "EXPIRY DATE", "DATE OF EXPIRATION", "EXPIRY", "EXPIRATION", "VALID UNTIL"],
-        )
-        if exp_label and mrz.expiry_date.value:
-            exp_value = find_visual_value_near(regions, exp_label)
-            if exp_value:
-                cross_total += 1
-                visual_date = _parse_date_flexible(exp_value.text)
-                if visual_date and str(visual_date) == mrz.expiry_date.value:
-                    cross_matches += 1
-                else:
-                    warnings.append("EXPIRY_DATE_MISMATCH")
+                    warnings.append(warning)
 
 
         code = (mrz.country_code.value or "").upper()

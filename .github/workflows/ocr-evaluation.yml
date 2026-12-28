@@ -3,7 +3,7 @@ name: OCR regression evaluation
 on:
   push:
     branches: [main]
-    paths:
+    paths: &ocr_paths
       - 'core/**'
       - 'deploy/docker/**'
       - 'benchmarks/**'
@@ -14,16 +14,7 @@ on:
       - 'pyproject.toml'
       - '.github/workflows/ocr-evaluation.yml'
   pull_request:
-    paths:
-      - 'core/**'
-      - 'deploy/docker/**'
-      - 'benchmarks/**'
-      - '!benchmarks/**/*.md'
-      - '!benchmarks/reports/**'
-      - '!benchmarks/document_dataset_coverage.json'
-      - 'requirements.lock'
-      - 'pyproject.toml'
-      - '.github/workflows/ocr-evaluation.yml'
+    paths: *ocr_paths
   workflow_dispatch:
     inputs:
       base_ref:
@@ -139,7 +130,9 @@ jobs:
               merged_cases = {}
               for c in base['cases']:
                   merged_cases[c['id']] = {**c, 'runs': list(c['runs'])}
-              for sh in shards[1:]:
+              for repeat, sh in enumerate(shards[1:], 1):
+                  if sh['provenance'] != base['provenance'] or sh['policySha256'] != base['policySha256']:
+                      raise SystemExit(f'incompatible OCR provenance for {role} repeat {repeat}')
                   for c in sh['cases']:
                       merged_cases[c['id']]['runs'].extend(c['runs'])
               records = list(merged_cases.values())

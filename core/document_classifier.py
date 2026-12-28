@@ -130,7 +130,6 @@ def classify_document(regions: list[TextRegion]) -> DocumentClassification:
 
     nrega_hindi_titles = (
         "राष्ट्रीय ग्रामीण रोजगार गारंटी",
-        "महात्मा गांधी राष्ट्रीय ग्रामीण रोजगार गारंटी",
     )
     has_nrega_hindi_title = any(
         title in joined_raw for title in nrega_hindi_titles

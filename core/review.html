@@ -146,6 +146,17 @@ function renderFields() {
   }
 }
 
+function resetExtraction() {
+  result = preview = scannedFile = null;
+  original = {}; corrected = {};
+  selected.clear();
+  releaseURLs();
+  $('fields').replaceChildren();
+  $('raw').textContent = '';
+  showImage();
+  enableExports(false);
+}
+
 $('scan').onclick = async () => {
   const file = $('file').files[0];
   if (!file) { say('Choose an image or PDF first.'); return; }
@@ -155,14 +166,7 @@ $('scan').onclick = async () => {
   const current = ++generation;
   const requestHeaders = headers();
   $('scan').disabled = true;
-  result = preview = scannedFile = null;
-  original = {}; corrected = {};
-  selected.clear();
-  releaseURLs();
-  $('fields').replaceChildren();
-  $('raw').textContent = '';
-  showImage();
-  enableExports(false);
+  resetExtraction();
   try {
     say('Extracting document…');
     const data = form(file);
@@ -258,15 +262,8 @@ $('clear').onclick = () => {
   ++generation;
   controller?.abort();
   controller = null;
-  result = preview = scannedFile = null;
-  original = {}; corrected = {};
-  selected.clear();
+  resetExtraction();
   $('file').value = '';
-  $('fields').replaceChildren();
-  $('raw').textContent = '';
-  showImage();
-  releaseURLs();
-  enableExports(false);
   $('scan').disabled = false;
   say('Document cleared.');
 };

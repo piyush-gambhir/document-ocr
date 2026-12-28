@@ -31,13 +31,12 @@ function log(msg) {
   process.stderr.write(`[document-ocr] ${msg}\n`)
 }
 
-function run(cmd, args, opts = {}) {
+function run(cmd, args) {
   log(`> ${cmd} ${args.join(' ')}`)
   return execFileSync(cmd, args, {
     encoding: 'utf-8',
     stdio: ['pipe', 'pipe', 'pipe'],
     timeout: 600000,
-    ...opts,
   })
 }
 
@@ -94,16 +93,14 @@ async function main() {
 
   const uvAvailable = hasUv()
 
-
-
+  const venvPython = process.platform === 'win32'
+    ? join(venvDir, 'Scripts', 'python.exe')
+    : join(venvDir, 'bin', 'python')
   if (uvAvailable && !existsSync(venvDir)) {
     log(`Creating virtual environment with Python ${TARGET_PYTHON} via uv...`)
     try {
       run('uv', ['venv', '--python', TARGET_PYTHON, venvDir])
       log('Installing Python dependencies...')
-      const venvPython = process.platform === 'win32'
-        ? join(venvDir, 'Scripts', 'python.exe')
-        : join(venvDir, 'bin', 'python')
       run('uv', ['pip', 'install', '--python', venvPython, '-c', constraints, '-e', pythonDir])
       writeFileSync(markerFile, new Date().toISOString())
       log('Setup complete.')
@@ -128,10 +125,6 @@ async function main() {
         return
       }
     }
-
-    const venvPython = process.platform === 'win32'
-      ? join(venvDir, 'Scripts', 'python.exe')
-      : join(venvDir, 'bin', 'python')
 
     if (!existsSync(venvPython)) {
       log(`Warning: venv python not found at ${venvPython}`)

@@ -39,7 +39,11 @@ class StructuredExtraction:
         return bool(self.fields) and not self.missing_required_fields and not self.errors
 
 
-_US_STATES = {item.code.split("-")[1]: item.name.upper() for item in pycountry.subdivisions.get(country_code="US")}
+# Longer names must be checked first (e.g. West Virginia before Virginia).
+_US_STATES = {
+    item.code.split("-")[1]: item.name.upper()
+    for item in sorted(pycountry.subdivisions.get(country_code="US"), key=lambda item: (-len(item.name), item.code))
+}
 _FIELD_LABEL = re.compile(
     r"^(?:\d{1,2}[a-z]?\s+)?(?:3[ab]\b|surname|family name|given names?|first name|middle name|date of birth|birth date|dob|"
     r"date of (?:issue|expiry)|expires(?:\s*on)?|exp(?:iry|iration)?(?: date)?|iss|issue(?:d| date)?|sex|nationality|"

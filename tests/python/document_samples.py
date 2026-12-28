@@ -4,6 +4,52 @@ from core.mrz_parser import icao_check_digit
 from core.ocr_engine import TextRegion
 
 
+def _bbox(x1, y1, x2, y2):
+    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+
+
+def _r(text, x1, y1, x2, y2, conf=0.95):
+    return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
+
+
+def _aadhaar_front():
+    return [
+        _r("Government of India", 120, 20, 480, 50),
+        _r("ANJALI VERMA", 120, 120, 360, 150),
+        _r("DOB : 14/07/1994", 120, 160, 360, 188),
+        _r("Female", 120, 196, 240, 224),
+        _r("9998 8877 7669", 120, 260, 380, 292),
+    ]
+
+
+def _npr_regions():
+    return [
+        _r("OFFICE OF THE REGISTRAR GENERAL, INDIA", 40, 20, 620, 50),
+        _r("NATIONAL POPULATION REGISTER", 120, 60, 540, 92),
+        _r("Reference No: NPR/DL/2024/004217", 40, 120, 560, 148),
+        _r("Name of Resident: ASHA VERMA", 40, 165, 500, 193),
+        _r(
+            "Address of Resident: 14, LAKE VIEW ROAD, NEW DELHI 110019",
+            40,
+            210,
+            760,
+            238,
+        ),
+        _r("Date of Issue: 14/03/2024", 40, 260, 420, 288),
+    ]
+
+
+def pdf_bytes(objects):
+    size = len(objects) + 1
+    data, offsets = b'%PDF-1.4\n', []
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(data))
+        data += b'%d 0 obj\n' % number + obj + b'\nendobj\n'
+    start = len(data)
+    data += b'xref\n0 %d\n0000000000 65535 f \n' % size + b''.join(b'%010d 00000 n \n' % offset for offset in offsets)
+    return data + b'trailer << /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF' % (size, start)
+
+
 def regions(*lines: str) -> list[TextRegion]:
     return [TextRegion(text, [[10, 40 * i], [500, 40 * i], [500, 40 * i + 25], [10, 40 * i + 25]], 0.97) for i, text in enumerate(lines)]
 

@@ -30,7 +30,7 @@ resource "aws_iam_role_policy" "input" {
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
-      Action   = ["s3:GetObject"]
+      Action   = ["s3:GetObject", "s3:GetObjectVersion"]
       Resource = "arn:${data.aws_partition.current.partition}:s3:::${var.input_bucket}/${var.input_prefix}*"
     }]
   })

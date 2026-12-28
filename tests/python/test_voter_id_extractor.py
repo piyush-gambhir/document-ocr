@@ -1,19 +1,7 @@
 """Tests for the Voter ID (EPIC) extractor (core/voter_id_extractor.py)."""
 
-from core.ocr_engine import TextRegion
+from document_samples import _r
 from core.voter_id_extractor import extract_voter_id
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
-
-
-def _r(text, x1, y1, x2, y2, conf=0.95):
-    return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
-
-
-
-
 
 
 def _voter_regions():

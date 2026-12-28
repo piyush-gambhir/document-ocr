@@ -22,14 +22,14 @@ def _regions(confidence: float = 0.95) -> list[TextRegion]:
     ]
 
 
+def _complete_pan():
+    return PanFields(pan_number="ABCPE1234F", name="ROHIT SHARMA", date_of_birth="15/08/1985")
+
+
 def test_complete_pan_requires_identifier_name_and_dob():
     result = assess_kyc_extraction(
         "pan",
-        PanFields(
-            pan_number="ABCPE1234F",
-            name="ROHIT SHARMA",
-            date_of_birth="15/08/1985",
-        ),
+        _complete_pan(),
         _regions(),
     )
 
@@ -188,20 +188,12 @@ def test_aadhaar_back_requires_identifier_address_and_pincode():
 def test_low_ocr_confidence_reduces_assessment_confidence():
     strong = assess_kyc_extraction(
         "pan",
-        PanFields(
-            pan_number="ABCPE1234F",
-            name="ROHIT SHARMA",
-            date_of_birth="15/08/1985",
-        ),
+        _complete_pan(),
         _regions(0.98),
     )
     weak = assess_kyc_extraction(
         "pan",
-        PanFields(
-            pan_number="ABCPE1234F",
-            name="ROHIT SHARMA",
-            date_of_birth="15/08/1985",
-        ),
+        _complete_pan(),
         _regions(0.35),
     )
 
@@ -213,11 +205,7 @@ def test_low_ocr_confidence_reduces_assessment_confidence():
 def test_zero_confidence_required_fields_cannot_return_success():
     result = assess_kyc_extraction(
         "pan",
-        PanFields(
-            pan_number="ABCPE1234F",
-            name="ROHIT SHARMA",
-            date_of_birth="15/08/1985",
-        ),
+        _complete_pan(),
         _regions(0.0),
     )
 
@@ -244,11 +232,7 @@ def test_alternate_model_readings_count_one_physical_region_for_confidence():
 
     result = assess_kyc_extraction(
         "pan",
-        PanFields(
-            pan_number="ABCPE1234F",
-            name="ROHIT SHARMA",
-            date_of_birth="15/08/1985",
-        ),
+        _complete_pan(),
         regions,
     )
 
@@ -285,11 +269,7 @@ def test_high_confidence_unrelated_regions_cannot_hide_zero_confidence_boxes():
 
     result = assess_kyc_extraction(
         "pan",
-        PanFields(
-            pan_number="ABCPE1234F",
-            name="ROHIT SHARMA",
-            date_of_birth="15/08/1985",
-        ),
+        _complete_pan(),
         required_regions + unrelated_regions,
     )
 

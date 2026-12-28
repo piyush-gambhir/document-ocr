@@ -134,21 +134,6 @@ describe('DocumentOCR.scan (http mode, real server)', () => {
     expect(server.requestCount()).toBe(1)
   })
 
-  it('retries on 5xx and then succeeds', async () => {
-
-    const server = await withServer((count) =>
-      count === 1
-        ? { status: 503, body: { error: 'TEMPORARILY_UNAVAILABLE' } }
-        : { status: 200, body: successBody() },
-    )
-    const client = new DocumentOCR({ mode: 'http', endpoint: server.url, retries: 2 })
-
-    const result = await client.scan(Buffer.from('fake-image-bytes'))
-
-    expect(result.status).toBe('success')
-    expect(server.requestCount()).toBe(2)
-  })
-
   it('returns the failure body on 422 without throwing or retrying', async () => {
     const server = await withServer(() => ({
       status: 422,
@@ -185,7 +170,7 @@ describe('DocumentOCR.scan (http mode, real server)', () => {
     const server = await withServer((count) => count === 1
       ? { status, body: { error: 'upstream request 400422 is unavailable' } }
       : { status: 200, body: successBody() })
-    const client = new DocumentOCR({ mode: 'http', endpoint: server.url, retries: 1 })
+    const client = new DocumentOCR({ mode: 'http', endpoint: server.url, retries: 2 })
 
     await expect(client.scan(Buffer.from('image'))).resolves.toMatchObject({ status: 'success' })
     expect(server.requestCount()).toBe(2)

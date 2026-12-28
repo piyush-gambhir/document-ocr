@@ -9,7 +9,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
+from PIL.ImageFont import load_default as font
 
 OUTPUT = Path('docs/images/specimen-passport.png')
 WIDTH, HEIGHT = 1500, 1056
@@ -27,10 +28,6 @@ FIELDS = (
     ('Place of birth', 'ZENITH', 430, 650), ('Authority', 'PASSPORT OFFICE', 900, 650),
     ('Date of issue', '16 APR 2007', 430, 750), ('Date of expiry', '15 APR 2012', 900, 750),
 )
-
-
-def font(size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.load_default(size=size)
 
 
 def render() -> Image.Image:

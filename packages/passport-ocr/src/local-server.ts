@@ -131,7 +131,6 @@ export class LocalServer {
       env: {
         ...process.env,
         PYTHONPATH: pythonDir,
-        PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK: 'True',
 
         GLOG_minloglevel: '2',
       },
@@ -180,8 +179,6 @@ export class LocalServer {
     } catch (error) {
       if (this.process === child) await this.stop()
       throw error
-    } finally {
-      if (controller.signal.aborted) process.removeListener('exit', cleanup)
     }
   }
 

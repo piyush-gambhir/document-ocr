@@ -174,3 +174,10 @@ def test_uscis_country_name_agrees_with_mrz_country_code():
     result = extract_structured_document(regions(*td1_lines(kind="IA", number="123456789", optional="MSC0123456789", birth_country="IND"), "Country of Birth: India"))
     assert result.fields["country_of_birth"] == "IND"
     assert result.complete
+
+
+def test_state_prefers_west_virginia_over_virginia():
+    from core.structured_documents import _state
+
+    assert _state("WEST VIRGINIA") == "WV"
+    assert _state("VIRGINIA") == "VA"
