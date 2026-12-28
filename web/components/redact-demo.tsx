@@ -9,14 +9,15 @@ import { cn } from "@/lib/utils";
 type Box = [x: number, y: number, width: number, height: number];
 
 /**
- * Boxes on the fictional specimen, 1640 x 1196. As on the real review page, a value that is
- * also in the machine-readable zone covers that whole line, not just its own letters.
+ * Boxes on the fictional specimen, 1640 x 1196, placed where the review page finds each value.
+ * A value in the machine-readable zone covers that whole line, not just its own letters. The
+ * birth date has no box on the print: core/evidence.py looks for digits, not "12 AUG 1974".
  */
 const lines: Box[] = [
   [128, 976, 1386, 48],
   [128, 1042, 1386, 48],
 ];
-const fields: { name: string; value: string; box: Box; line?: number }[] = [
+const fields: { name: string; value: string; box?: Box; line?: number }[] = [
   { name: "surname", value: "ERIKSSON", box: [492, 350, 176, 44], line: 0 },
   {
     name: "givenNames",
@@ -33,7 +34,6 @@ const fields: { name: string; value: string; box: Box; line?: number }[] = [
   {
     name: "dateOfBirth",
     value: "1974-08-12",
-    box: [492, 650, 220, 44],
     line: 1,
   },
   { name: "placeOfBirth", value: "ZENITH", box: [492, 750, 134, 44] },
@@ -44,7 +44,7 @@ export function RedactDemo() {
   const [checked, setChecked] = useState(["passportNumber", "dateOfBirth"]);
   const covered = fields.filter(({ name }) => checked.includes(name));
   const boxes = [
-    ...covered.map(({ name, box }) => ({ key: name, box })),
+    ...covered.flatMap(({ name, box }) => (box ? [{ key: name, box }] : [])),
     ...lines
       .map((box, line) => ({ key: `line-${line}`, box, line }))
       .filter(({ line }) => covered.some((field) => field.line === line)),
@@ -117,8 +117,10 @@ export function RedactDemo() {
           })}
         </div>
         <p className="px-3 text-sm leading-relaxed text-soft">
-          Only what you check is covered. The photo and everything else stay
-          visible, so look at the image before you share it.
+          Boxes go where a checked value was found. In the machine-readable
+          lines that is the whole line, with everything on it. A date printed in
+          words, like 12 AUG 1974, can stay visible, and so does the photo. Look
+          at the image before you share it.
         </p>
       </div>
     </div>

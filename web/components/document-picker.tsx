@@ -51,16 +51,16 @@ export function DocumentPicker() {
         </p>
       </div>
 
-      {/* The cards share one cell, so picking another never moves the page. On a phone they stay in view above the list. */}
+      {/* The cards share one cell, so picking another never moves the page. On a tall phone they stay in view above the list. A short screen has no room for both. */}
       <div
         aria-live="polite"
-        className="grid max-lg:sticky max-lg:top-[4.75rem] max-lg:z-10 max-lg:order-first max-lg:self-start"
+        className="grid rounded-2xl bg-highlight text-on-accent max-lg:self-start max-lg:[@media(min-height:40rem)]:sticky max-lg:[@media(min-height:40rem)]:top-[4.75rem] max-lg:[@media(min-height:40rem)]:z-10 max-lg:[@media(min-height:40rem)]:order-first"
       >
         {documents.map(({ name, group, fields, check, experimental }) => (
           <div
             key={name}
             className={cn(
-              "flex flex-col rounded-2xl bg-highlight p-5 text-on-accent [grid-area:1/1] sm:p-8",
+              "flex flex-col p-5 [grid-area:1/1] sm:p-8",
               name === active ? "appear" : "invisible",
             )}
           >

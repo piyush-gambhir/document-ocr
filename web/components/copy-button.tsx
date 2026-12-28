@@ -8,12 +8,15 @@ export async function copy(text: string) {
   if (navigator.clipboard) return navigator.clipboard.writeText(text);
 
   // Pages served over plain http have no clipboard API.
+  const focused = document.activeElement;
   const field = document.createElement("textarea");
   field.value = text;
+  field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
   document.body.append(field);
   field.select();
   const ok = document.execCommand("copy");
   field.remove();
+  if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
   if (!ok) throw new Error("Copy failed");
 }
 

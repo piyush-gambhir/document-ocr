@@ -208,7 +208,8 @@ figure.shiki > div:first-child:has(button) + div {
 }
 
 /* Solid fills in the sidebar too: the theme's own are see-through. */
-#nd-sidebar a[data-active="true"] {
+#nd-sidebar a[data-active="true"],
+#nd-sidebar-mobile a[data-active="true"] {
   background: var(--tint);
 }
 
@@ -254,29 +255,12 @@ figure.shiki > div:first-child:has(button) + div {
     height: 2.75rem;
   }
 
-  #nd-subnav > a {
+  #nd-sidebar-mobile a[data-active] {
     min-height: 2.75rem;
   }
 
-  /* The icon stays small. Only the area that takes the tap grows. */
-  .group\/heading > button,
-  aside[data-state] :is(button, a)[aria-label] {
-    position: relative;
-  }
-
-  .group\/heading > button::after,
-  aside[data-state] :is(button, a)[aria-label]::after {
-    content: "";
-    position: absolute;
-    inset: calc(50% - 1.375rem);
-  }
-
-  #nd-docs-layout:has([data-toc-popover-trigger]) {
-    --fd-toc-popover-height: 2.75rem;
-  }
-
-  [data-toc-popover-trigger] {
-    height: 2.75rem;
+  [data-toc-popover-content] a {
+    padding-block: calc((2.75rem - 1lh) / 2);
   }
 }
 
@@ -420,13 +404,17 @@ figure.shiki > div:first-child:has(button) + div {
   }
 }
 
+/* Covers the search box and the docs menu too, which bring their own motion. */
 @media (prefers-reduced-motion: reduce) {
-  .appear {
-    animation: none;
-  }
-
-  .site-header {
-    transition: none;
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
