@@ -56,7 +56,7 @@ for (const stage of ['/preview', '/scan']) {
       },
     };
     const html = readFileSync(path.join(__dirname, '../../core/review.html'), 'utf8');
-    vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], context);
+    vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/i)[1], context);
     const extracting = elements.get('scan').onclick();
     await dispatched.promise;
     elements.get('clear').onclick();
