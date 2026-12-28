@@ -1,232 +1,426 @@
 @import "tailwindcss";
-@import "fumadocs-ui/css/shadcn.css";
+@import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
-@import "./landing.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Surfaces separate by shade, so shadows and blur are off for the docs components too. */
+@theme {
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+  --blur-xs: 0;
+  --blur-sm: 0;
+  --blur-md: 0;
+  --blur-lg: 0;
+}
 
 @theme inline {
-  --font-heading: var(--font-geist);
-  --font-sans: var(--font-geist);
-  --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --color-surface-1: var(--surface-1);
-  --color-surface-2: var(--surface-2);
-  --color-surface-3: var(--surface-3);
-  --color-border-strong: var(--border-strong);
-  --color-subtle-foreground: var(--subtle-foreground);
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
-  --color-brand-soft: var(--brand-soft);
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  --color-info: var(--info);
-  --color-info-soft: var(--info-soft);
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-page: var(--page);
+  --color-raised: var(--raised);
+  --color-lift: var(--lift);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-accent: var(--site-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-stop: var(--stop);
+  --color-highlight: var(--site-highlight);
+  --color-tint: var(--tint);
+  --color-field: var(--field);
+  --color-field-ink: var(--field-ink);
 }
 
+/* Dark is the default and the website's only theme. Each surface is a clear step lighter than the one under it. */
 :root {
-  --background: oklch(0.145 0 0);
-  --surface-1: oklch(0.175 0 0);
-  --surface-2: oklch(0.215 0 0);
-  --surface-3: oklch(0.25 0 0);
+  color-scheme: dark;
+  --page: oklch(0.155 0.008 250);
+  --raised: oklch(0.225 0.011 250);
+  --lift: oklch(0.295 0.014 250);
+  --ink: oklch(0.965 0.004 250);
+  --soft: oklch(0.77 0.012 250);
+  --line: oklch(0.47 0.016 250);
+  --stop: oklch(0.79 0.13 28);
 
-  --foreground: oklch(0.955 0 0);
-  --muted-foreground: oklch(0.715 0 0);
-  --subtle-foreground: oklch(0.63 0 0);
+  /* The site's own colour: as ink, as a panel, and as a bright fill that carries dark text. */
+  --accent-ink: oklch(from var(--site-accent) max(l, 0.8) c h);
+  --tint: oklch(from var(--site-accent) 0.32 calc(c * 0.55) h);
+  --on-accent: oklch(0.2 0.012 250);
+  --stop-fill: oklch(0.76 0.15 28);
 
-  --card: var(--surface-2);
-  --card-foreground: var(--foreground);
-  --popover: var(--surface-2);
-  --popover-foreground: var(--foreground);
-
-  --primary: var(--foreground);
-  --primary-foreground: var(--background);
-  --secondary: oklch(0.25 0 0);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.25 0 0);
-
-  --accent: oklch(0.25 0 0);
-  --accent-foreground: var(--foreground);
-
-  --brand: oklch(0.78 0.13 330);
-  --brand-foreground: oklch(0.18 0.03 60);
-  --brand-soft: oklch(0.78 0.13 330 / 16%);
-
-  --destructive: oklch(0.71 0.18 20);
-  /* Shades separate things here, not lines. */
-  --border: transparent;
-  --border-strong: oklch(1 0 0 / 20%);
-  --input: transparent;
-  --ring: var(--brand);
-
-  --radius: 0.5rem;
-
-  --sidebar: var(--surface-1);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: var(--brand-foreground);
-  --sidebar-accent: oklch(0.25 0 0);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
-
-  --success: oklch(0.79 0.14 160);
-  --success-soft: oklch(0.79 0.14 160 / 14%);
-  --info: oklch(0.8 0.04 250);
-  --info-soft: oklch(0.8 0.04 250 / 12%);
-  --warning: oklch(0.82 0.13 80);
-  --warning-soft: oklch(0.82 0.13 80 / 14%);
-
-  --motion-fast: 120ms;
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* The hero: a field of the site's own colour, and the shade its dots are printed in. */
+  --field: oklch(from var(--site-accent) 0.515 calc(c * 1.1) h);
+  --field-dot: oklch(from var(--site-accent) 0.7 calc(c * 1.1) h);
+  --field-ink: oklch(0.99 0.003 250);
+  --field-hover: oklch(from var(--site-accent) 0.45 c h);
 }
 
+/* The docs in light. Nothing outside the docs ever gets this class. */
+.light {
+  color-scheme: light;
+  --page: oklch(0.945 0.004 250);
+  --raised: oklch(0.975 0.003 250);
+  --lift: oklch(1 0 0);
+  --ink: oklch(0.22 0.012 250);
+  --soft: oklch(0.45 0.014 250);
+  --line: oklch(0.82 0.008 250);
+  --accent-ink: oklch(from var(--site-accent) 0.46 c h);
+  --tint: oklch(from var(--site-accent) 0.905 calc(c * 0.42) h);
+  --stop: oklch(0.49 0.17 28);
+}
+
+/* Fumadocs reads its own names for the same roles. */
 :root,
-.dark {
-  --color-fd-primary: var(--brand);
-  --color-fd-primary-foreground: var(--brand-foreground);
-  --color-fd-card: var(--surface-1);
-  --color-fd-secondary: var(--surface-1);
+.dark,
+.dark #nd-sidebar {
+  --color-fd-background: var(--page);
+  --color-fd-foreground: var(--ink);
+  --color-fd-muted: var(--raised);
+  --color-fd-muted-foreground: var(--soft);
+  --color-fd-popover: var(--lift);
+  --color-fd-popover-foreground: var(--ink);
+  --color-fd-card: var(--raised);
+  --color-fd-card-foreground: var(--ink);
+  --color-fd-border: transparent;
+  --color-fd-primary: var(--accent-ink);
+  --color-fd-primary-foreground: var(--page);
+  --color-fd-secondary: var(--lift);
+  --color-fd-secondary-foreground: var(--ink);
+  --color-fd-accent: var(--lift);
+  --color-fd-accent-foreground: var(--ink);
+  --color-fd-ring: var(--accent-ink);
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
   html {
-    scroll-padding-top: 4rem;
-    @apply font-sans;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code,
+  pre,
+  kbd {
+    font-variant-ligatures: none;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--site-accent);
+    color: var(--on-accent);
   }
 }
 
 @layer components {
-  .site-container {
+  .wrap {
     width: 100%;
-    max-width: 80rem;
+    max-width: 76rem;
     margin-inline: auto;
-    padding-inline: clamp(1rem, 4vw, 2.5rem);
-  }
-
-  .site-section {
-    padding-block: clamp(3.5rem, 6.5vw, 6rem);
-  }
-
-  .focus-ring:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 3px;
-  }
-
-  .btn {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
     padding-inline: 1.25rem;
-    border-radius: 999px;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    white-space: nowrap;
-    transition: background-color var(--motion-fast);
   }
 
-  .btn:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 3px;
+  .display,
+  .title {
+    font-weight: 600;
+    text-wrap: balance;
   }
 
-  .btn-primary {
-    background: var(--foreground);
-    color: var(--background);
+  .display {
+    font-size: clamp(2.5rem, 5.2vw, 4.25rem);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
   }
 
-  .btn-primary:hover {
-    background: color-mix(in oklab, var(--foreground) 84%, var(--background));
+  .title {
+    font-size: clamp(2.125rem, 4.1vw, 3.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.042em;
   }
 
-  .btn-secondary {
-    background: color-mix(in oklab, var(--foreground) 10%, transparent);
+  .text-link {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--soft);
+    text-underline-offset: 0.25em;
   }
 
-  .btn-secondary:hover {
-    background: color-mix(in oklab, var(--foreground) 16%, transparent);
+  .text-link:hover {
+    color: var(--accent-ink);
+    text-decoration-color: currentColor;
   }
 
-  #nd-sidebar {
-    background: var(--surface-1);
-  }
-
-  .prose {
-    --tw-prose-body: color-mix(in oklab, var(--foreground) 86%, transparent);
-  }
-
-  .prose :where(thead, tbody tr:nth-child(even)) {
-    background: var(--surface-1);
-  }
-
-  .prose :where(h1, h2, h3, h4) {
-    letter-spacing: -0.02em;
+  .terminal {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.65;
   }
 }
 
-::selection {
-  background: color-mix(in oklab, var(--brand) 22%, transparent);
+/* Docs: code sits on a raised surface, with room so the copy button never covers it. */
+figure.shiki {
+  background: var(--lift);
 }
 
-@utility scroll-none {
-  scrollbar-width: none;
+figure.shiki > div:first-child:has(button) + div {
+  margin-right: 2.5rem;
+}
 
-  &::-webkit-scrollbar {
-    display: none;
+/* GitHub's comment grey is too faint on a dark surface. */
+.dark .shiki [style*="--shiki-dark:#6A737D"] {
+  color: var(--soft) !important;
+}
+
+/* Text never scrolls under a see-through bar. */
+#nd-subnav,
+[data-toc-popover-trigger],
+[data-toc-popover-content] {
+  background: var(--page);
+}
+
+#nd-subnav button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+#nd-page h1 {
+  font-size: clamp(2rem, 3vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+/* Solid fills in the sidebar too: the theme's own are see-through. */
+#nd-sidebar a[data-active="true"],
+#nd-sidebar-mobile a[data-active="true"] {
+  background: var(--tint);
+}
+
+#nd-sidebar button[data-search-full] {
+  background: var(--lift);
+}
+
+#nd-page .docs-heading p {
+  margin: 0.75rem 0 0;
+}
+
+/* Touch-size controls on phones. */
+@media (max-width: 48rem) {
+  figure.shiki button {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  #nd-subnav > a {
+    min-height: 2.75rem;
+  }
+
+  /* The icon stays small. Only the area that takes the tap grows. */
+  .group\/heading > button,
+  aside[data-state] :is(button, a)[aria-label] {
+    position: relative;
+  }
+
+  .group\/heading > button::after,
+  aside[data-state] :is(button, a)[aria-label]::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 1.375rem);
+  }
+
+  #nd-docs-layout:has([data-toc-popover-trigger]) {
+    --fd-toc-popover-height: 2.75rem;
+  }
+
+  [data-toc-popover-trigger] {
+    height: 2.75rem;
+  }
+
+  #nd-sidebar-mobile a[data-active] {
+    min-height: 2.75rem;
+  }
+
+  [data-toc-popover-content] a {
+    padding-block: calc((2.75rem - 1lh) / 2);
   }
 }
 
+/* The hero. Anything in it wears the field's colours. */
+.on-field {
+  --page: var(--field);
+  --raised: var(--field-hover);
+  --ink: var(--field-ink);
+  --soft: var(--field-ink);
+  --accent-ink: var(--field-ink);
+}
+
+.site-header {
+  transition: background-color 200ms;
+}
+
+.hero {
+  background: linear-gradient(var(--field), var(--field)) top / 100% 12rem
+    no-repeat var(--page);
+  color: var(--field-ink);
+}
+
+.hero > .wrap {
+  background: var(--field);
+  max-width: none;
+}
+
+.hero h1 {
+  max-width: 13ch;
+  font-size: clamp(2.875rem, 14.4vw, 4.75rem);
+  font-weight: 650;
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+}
+
+@media (min-width: 40rem) {
+  .hero h1 {
+    max-width: 17ch;
+    font-size: clamp(4.75rem, 7.6vw, 8rem);
+  }
+}
+
+.hero ::selection {
+  background: var(--field-ink);
+  color: var(--field);
+}
+
+/* The passport's stage. The dots hang from its lower edge, so the card can be any height. */
+.stage {
+  --gap: clamp(7.5px, 100vw / 138, 13px);
+  position: relative;
+  overflow: hidden;
+  padding-bottom: calc(var(--gap) * 12);
+  background: linear-gradient(var(--field), var(--field)) top / 100%
+    calc(100% - var(--gap) * 15) no-repeat var(--page);
+}
+
+.stage > svg {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: calc(var(--gap) * var(--columns));
+  max-width: none;
+  height: calc(var(--gap) * var(--rows));
+  translate: -50%;
+}
+
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+
+.stage[data-live] > canvas {
+  visibility: visible;
+}
+
+.stage[data-live] > svg {
+  visibility: hidden;
+}
+
+.stage > div {
+  position: relative;
+}
+
+.stage > span {
+  position: absolute;
+  bottom: calc(var(--gap) * 15);
+}
+
+[data-layer="cover"] {
+  stroke: var(--field);
+}
+
+[data-layer="field"] {
+  stroke: var(--field-dot);
+}
+
+[data-layer="pop"] {
+  stroke: var(--site-highlight);
+}
+
+/* The marker over a value on the scan. Multiplied, so the print under it stays black. */
+.marker {
+  fill: var(--site-highlight);
+  mix-blend-mode: multiply;
+}
+
+.redaction {
+  fill: #000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marker {
+    transition: all 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .redaction {
+    transform-box: fill-box;
+    transform-origin: left;
+    animation: cover 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes cover {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.appear {
+  animation: appear 320ms ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Covers the search box and the docs menu too, which bring their own motion. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Code on the home page sits straight on its panel. */
+.code-panel figure.shiki {
+  margin: 0;
+  border-radius: 0.75rem;
+  background: var(--page);
 }

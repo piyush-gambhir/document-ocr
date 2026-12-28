@@ -1,27 +1,25 @@
-import { BrandIcon } from "@/components/brand-icon";
-import { site } from "@/lib/site";
-import {
-  ScanText,
-  IdCard,
-  ShieldCheck,
-  Braces,
-  ArrowRight,
-  ArrowUpRight,
-  Server,
-  Plus,
-} from "lucide-react";
-import { HomeSearch, HomeNav, HomeMotion } from "./home-search";
-import styles from "./home.module.css";
 import { ServerCodeBlock } from "fumadocs-ui/components/codeblock.rsc";
-import Image from "next/image";
+import type { Viewport } from "next";
 import Link from "next/link";
 
 import { CodeTabs } from "@/components/code-tabs";
-import { Play } from "@/components/play";
+import { DocumentPicker } from "@/components/document-picker";
+import { DotStage } from "@/components/dot-stage";
 import { PassportDemo } from "@/components/passport-demo";
+import { SiteProvider } from "@/components/provider";
+import { RedactDemo } from "@/components/redact-demo";
 import { SiteFooter } from "@/components/site-footer";
-import { DOCUMENT_GROUPS } from "@/lib/documents";
-import { asset } from "@/lib/asset";
+import { SiteHeader } from "@/components/site-header";
+import { StartBar } from "@/components/start-bar";
+import { fieldColor } from "@/lib/theme-color";
+
+/** The page opens on the hero, so the browser's bar starts in its colour. */
+export const viewport: Viewport = {
+  colorScheme: "dark",
+  themeColor: fieldColor,
+};
+
+const moreLink = "text-link inline-flex min-h-11 items-center";
 
 const NODE = `import { DocumentOCR } from "document-ocr"
 
@@ -68,254 +66,55 @@ const TARGETS = [
 
 export default function HomePage() {
   return (
-    <>
-      <main className="flex-1">
-        <div data-homepage className={styles.landing}>
-          <header className={styles.hero} id="home">
-            <HomeMotion />
-            <HomeNav>
-              <Link className={styles.brand} href="#home">
-                <ScanText />
-                Document OCR
-              </Link>
-              <Link href="#documents">Documents</Link>
-              <Link href="#review">Review</Link>
-
-              <Link href="/docs">Docs</Link>
-              <Link href="/docs/deployment">Self-host</Link>
-              <HomeSearch
-                items={[
-                  {
-                    title: "Supported documents and passports",
-                    keywords: "scan ID Aadhaar PAN identity card OCR",
-                    href: "#documents",
-                  },
-                  { title: "Review extracted fields", href: "/docs/results" },
-                  { title: "Privacy", href: "/docs/privacy" },
-                  { title: "API reference", href: "/docs/api-reference" },
-                  { title: "Quickstart", href: "/docs/quickstart" },
-                  { title: "Deployment", href: "/docs/deployment" },
-                ]}
-              />
-              <a href={site.repository} className={styles.demoLink}>
-                <BrandIcon name="github" /> GitHub
-              </a>
-            </HomeNav>
-            <div className={styles.mobileLinks}>
-              <Link href="/docs/deployment">
-                <Server size={17} />
-                Self-host
-              </Link>
-              <a href={site.repository}>
-                <BrandIcon name="github" /> GitHub
-              </a>
-            </div>
-            <div className={styles.pitch}>
-              <div>
-                <h1>Open-source OCR for ID documents</h1>
-                <p>
-                  Extract names, dates and document numbers from passports and
-                  IDs. Check every field against the original scan on your own
-                  machine.
-                </p>
-              </div>
-              <Link className={styles.pill} href="/docs/quickstart">
-                Get started <ArrowRight />
-              </Link>
-            </div>
-            <PassportDemo />
-          </header>
-          <div className={styles.grid}>
-            <section className={styles.shortcuts} aria-label="Shortcuts">
-              <span>Explore the reader</span>
-              <Link href="#documents">
-                <IdCard />
-                Documents
-              </Link>
-              <Link href="/docs/results">
-                <ScanText />
-                Review
-              </Link>
-              <Link href="/docs/privacy">
-                <ShieldCheck />
-                Privacy
-              </Link>
-              <Link href="/docs/api-reference">
-                <Braces />
-                API
-              </Link>
-            </section>
-            <section className={styles.intro}>
-              <h2>See where each value came from</h2>
-              <p>
-                Check document support, review the scan and decide what to keep.
-              </p>
-            </section>
-            <div className={styles.cards}>
-              <Link data-feature href="#documents">
-                <h3>
-                  Check document types
-                  <ArrowUpRight />
-                </h3>
-                <p>
-                  See which passports and identity cards the pipeline
-                  recognizes.
-                </p>
-              </Link>
-              <Link data-feature href="/docs/results">
-                <h3>
-                  Review results
-                  <ArrowUpRight />
-                </h3>
-                <p>Compare the structured output with the original document.</p>
-              </Link>
-              <Link data-feature href="/docs/privacy">
-                <h3>
-                  Manage local data
-                  <ArrowUpRight />
-                </h3>
-                <p>Read how scans and extracted values are handled.</p>
-              </Link>
-            </div>
+    <SiteProvider>
+      <SiteHeader overField />
+      <main className="grid flex-1 gap-20 pb-20 sm:gap-28 sm:pb-28">
+        <section className="hero">
+          <div className="wrap flex flex-col items-center pt-5 pb-7 text-center sm:pt-8 sm:pb-9">
+            <h1 className="display">Turn ID documents into data</h1>
+            <p className="mt-4 mb-5 max-w-[46rem] text-[1.0625rem] leading-normal text-balance sm:mt-5 sm:mb-6 sm:text-xl">
+              Open-source OCR for passports and IDs, on your own machine. Check
+              every field against the original scan.
+            </p>
+            <StartBar />
           </div>
-        </div>
-
-        <section id="documents">
-          <div className="site-container site-section">
-            <div className="max-w-3xl">
-              <h2 className="display-2">Sixteen documents, detected for you</h2>
-              <p className="lead mt-4">
-                You can also pass a country or document type, and the scan fails
-                if the page is something else.
-              </p>
+          <DotStage>
+            <div className="wrap">
+              <PassportDemo />
             </div>
-            <div className="mt-12 space-y-3">
-              {DOCUMENT_GROUPS.map((group) => (
-                <div
-                  key={group.title}
-                  className="grid gap-x-10 rounded-2xl bg-surface-1 p-5 sm:p-8 lg:grid-cols-[12rem_minmax(0,1fr)]"
-                >
-                  <h3 className="display-3 pb-3">{group.title}</h3>
-                  <ul>
-                    {group.documents.map((document) => (
-                      <li
-                        key={document.name}
-                        className="grid gap-x-8 gap-y-1 py-3 text-[0.9375rem] first:pt-0 last:pb-0 md:grid-cols-[13rem_minmax(0,1fr)_10rem]"
-                      >
-                        <p className="font-medium">
-                          {document.name}
-                          {document.experimental ? (
-                            <span className="block text-sm font-normal text-muted-foreground">
-                              Experimental
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="text-muted-foreground">
-                          {document.fields}
-                        </p>
-                        <p className="text-sm text-muted-foreground md:text-right">
-                          {document.check === "None"
-                            ? "No check"
-                            : document.check}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
+          </DotStage>
         </section>
 
-        <section id="review">
-          <div className="site-container site-section grid items-center gap-8 md:grid-cols-2">
-            <div className="max-w-3xl">
-              <h2 className="display-2">Review the original scan</h2>
-              <p className="lead mt-4">
-                Open the review page on your server to see each value next to
-                the part of the image it came from. Correct a value, black out
-                what you do not want to share, then export.
-              </p>
-            </div>
-            <Play className="mt-12">
-              <div className="m-rise mx-auto max-w-md">
-                <Image
-                  src={asset("/us-passport-specimen.jpg")}
-                  alt="Full U.S. passport specimen showing the signature and data pages"
-                  width={800}
-                  height={1090}
-                  className="h-auto w-full rounded-xl"
-                />
-              </div>
-            </Play>
-          </div>
+        <section id="documents" className="wrap">
+          <h2 className="title">Sixteen documents, detected for you</h2>
+          <p className="mt-3 mb-8 max-w-[46rem] text-lg text-soft">
+            Send a photo, a scan or a PDF. You can also name the country or
+            document type, and the scan fails if the page is something else.
+          </p>
+          <DocumentPicker />
         </section>
 
-        <section>
-          <div className="site-container site-section grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
-            <div>
-              <h2 className="display-2">Call it from your code</h2>
-              <p className="lead mt-4">
-                Use the npm package, the Python function or plain HTTP. All
-                three run the same pipeline and return the same result.
-              </p>
-              <Link
-                href="/docs/results"
-                className="text-link mt-6 inline-block"
-              >
-                Understand the result
-              </Link>
-            </div>
-            <CodeTabs
-              tabs={[
-                {
-                  label: "Node.js",
-                  content: <ServerCodeBlock lang="ts" code={NODE} />,
-                },
-                {
-                  label: "Python",
-                  content: <ServerCodeBlock lang="python" code={PYTHON} />,
-                },
-                {
-                  label: "HTTP",
-                  content: <ServerCodeBlock lang="bash" code={HTTP} />,
-                },
-              ]}
-            />
-          </div>
+        <section id="review" className="wrap">
+          <h2 className="title">Check it, then cover what’s private</h2>
+          <p className="mt-3 mb-8 max-w-[46rem] text-lg text-soft">
+            Your server has a review page. See each value next to the part of
+            the image it came from, correct it, black out what you don’t want to
+            share, then export.
+          </p>
+          <RedactDemo />
+          <p className="mt-5">
+            <Link href="/docs/review-and-redact" className={moreLink}>
+              Review and redact
+            </Link>
+          </p>
         </section>
 
-        <section id="deploy">
-          <div className="site-container site-section grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
-            <div>
-              <h2 className="display-2">Run it where your documents are</h2>
-              <Link
-                href="/docs/deployment"
-                className="text-link mt-6 inline-block"
-              >
-                Deployment guide
-              </Link>
-            </div>
-            <dl>
-              {TARGETS.map(([name, detail]) => (
-                <div
-                  key={name}
-                  className="grid gap-x-6 gap-y-1 rounded-xl px-5 py-4 text-[0.9375rem] odd:bg-surface-1 sm:grid-cols-[12rem_1fr]"
-                >
-                  <dt className="font-medium">{name}</dt>
-                  <dd className="text-muted-foreground">{detail}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        <section>
-          <div className="site-container site-section grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
-            <h2 className="display-2">
+        <section className="wrap">
+          <div className="grid gap-x-16 gap-y-8 rounded-3xl bg-field px-6 py-10 text-field-ink sm:p-14 lg:grid-cols-[1.25fr_1fr] lg:items-end">
+            <h2 className="text-[clamp(2.375rem,5.4vw,4.75rem)] leading-[0.96] font-semibold tracking-[-0.048em] text-balance">
               It reads documents. It does not verify them.
             </h2>
-            <div className="space-y-4 leading-relaxed text-muted-foreground">
+            <div className="grid gap-4 leading-relaxed sm:text-lg sm:leading-relaxed">
               <p>
                 A passed check digit means a number was read correctly. It does
                 not mean the document is real or belongs to the person who sent
@@ -329,36 +128,60 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-        <section id="faq" className={styles.faq}>
+
+        <section className="wrap grid gap-x-16 gap-y-7 lg:grid-cols-[22rem_minmax(0,1fr)]">
           <div>
-            <small>FAQ</small>
-            <h2>Common questions</h2>
+            <h2 className="title">Call it from your code</h2>
+            <p className="mt-3 leading-relaxed text-soft">
+              Use the npm package, the Python function or plain HTTP. All three
+              run the same pipeline and return the same result.
+            </p>
+            <Link href="/docs/results" className={`${moreLink} mt-2`}>
+              Understand the result
+            </Link>
           </div>
+          <CodeTabs
+            tabs={[
+              {
+                label: "Node.js",
+                content: <ServerCodeBlock lang="ts" code={NODE} />,
+              },
+              {
+                label: "Python",
+                content: <ServerCodeBlock lang="python" code={PYTHON} />,
+              },
+              {
+                label: "HTTP",
+                content: <ServerCodeBlock lang="bash" code={HTTP} />,
+              },
+            ]}
+          />
+        </section>
+
+        <section
+          id="deploy"
+          className="wrap grid gap-x-16 gap-y-7 lg:grid-cols-[22rem_minmax(0,1fr)]"
+        >
           <div>
-            <details>
-              <summary>
-                What can I scan?
-                <Plus />
-              </summary>
-              <p>
-                Use a photo, a scan or a PDF. Check the document list above for
-                supported IDs and experimental formats.
-              </p>
-            </details>
-            <details>
-              <summary>
-                Can I keep scans on my computer?
-                <Plus />
-              </summary>
-              <p>
-                Yes. The npm package starts a local service. You can also run
-                the pipeline directly in Python.
-              </p>
-            </details>
+            <h2 className="title">Run it where your documents are</h2>
+            <Link href="/docs/deployment" className={`${moreLink} mt-3`}>
+              Deployment guide
+            </Link>
           </div>
+          <dl className="grid gap-2">
+            {TARGETS.map(([name, detail]) => (
+              <div
+                key={name}
+                className="grid gap-x-6 gap-y-1 rounded-xl bg-raised px-5 py-4 sm:grid-cols-[12rem_1fr]"
+              >
+                <dt className="font-semibold">{name}</dt>
+                <dd className="leading-relaxed text-soft">{detail}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </main>
       <SiteFooter />
-    </>
+    </SiteProvider>
   );
 }

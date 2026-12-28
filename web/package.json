@@ -14,6 +14,9 @@
     "typecheck:compat": "node node_modules/typescript/bin/tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "clsx": "^2.1.1",
     "fumadocs-core": "17.0.6",
     "fumadocs-mdx": "16.1.6",
     "fumadocs-ui": "17.0.6",
@@ -21,7 +24,8 @@
     "next": "16.5.3",
     "next-themes": "^0.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

@@ -13,10 +13,21 @@ import {
   Target,
   Zap,
 } from "lucide-react";
+import type { Viewport } from "next";
 import type { ReactNode } from "react";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { source } from "@/lib/source";
+import { DocsProvider } from "@/components/provider";
 import { baseOptions } from "@/lib/layout.shared";
+import { themeColor } from "@/lib/theme-color";
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: themeColor.light },
+    { media: "(prefers-color-scheme: dark)", color: themeColor.dark },
+  ],
+};
 
 const pageIcons = new Map([
   ["accuracy", Target],
@@ -47,11 +58,13 @@ export default function Layout({ children }: { children: ReactNode }) {
       : item;
   });
   return (
-    <DocsLayout
-      tree={{ ...tree, children: childrenWithIcons }}
-      {...baseOptions()}
-    >
-      {children}
-    </DocsLayout>
+    <DocsProvider>
+      <DocsLayout
+        tree={{ ...tree, children: childrenWithIcons }}
+        {...baseOptions()}
+      >
+        {children}
+      </DocsLayout>
+    </DocsProvider>
   );
 }
