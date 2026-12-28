@@ -5,20 +5,8 @@ OCR — so the suite is deterministic. Bounding boxes use the standard 4-point
 order [TL, TR, BR, BL] in pixels.
 """
 
-from core.ocr_engine import TextRegion
+from document_samples import _r
 from core.pan_extractor import PanFields, extract_pan
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
-
-
-def _r(text, x1, y1, x2, y2, conf=0.95):
-    return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
-
-
-
-
 
 
 def _pan_card_value_below():
@@ -161,12 +149,10 @@ class TestPanExtractor:
 
 
 
-    def test_pan_not_sliced_from_dl_number(self):
-        """A 15-char DL-shaped token must not be sliced into a fake PAN, and the
-        real PAN should still be found."""
+    def test_pan_not_sliced_from_longer_token(self):
         regions = [
             _r("INCOME TAX DEPARTMENT", 40, 20, 400, 50),
-            _r("DL1234567890123", 40, 90, 300, 115),
+            _r("XABCPS1234FY", 40, 90, 300, 115),
             _r("ABCPE1234F", 40, 130, 260, 162),
         ]
         f = extract_pan(regions)

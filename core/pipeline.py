@@ -36,7 +36,7 @@ from .preprocessor import ImageQualityError, PreprocessResult, enhance_contrast,
 from .document_registry import validate_document_hint
 from .barcodes import decode_barcodes
 from .document_input import input_bytes, pdf_pages
-from .evidence import document_fields as collect_fields, field_evidence as collect_evidence
+from .evidence import camel as _snake_to_camel, document_fields as collect_fields, field_evidence as collect_evidence
 from .validator import validate, find_visual_field, find_visual_value_near
 from .voter_id_extractor import VoterIdFields, extract_voter_id
 
@@ -147,7 +147,7 @@ def scan(
             warnings = ["PDF_ADDITIONAL_PAGES_IGNORED"] if page.total > 1 else []
             prep = PreprocessResult(page.image, warnings)
             return _scan_page(prep, start, document_type, country, include_evidence, native=page.regions)
-        prep = _prepare_image(image_input)
+        prep = _prepare_image(data)
     except ImageQualityError as exc:
         return DocumentScanResult("failure", "unknown", "unknown", 0.0,
                                   errors=[str(exc)], processing_ms=_elapsed_ms(start))
@@ -193,7 +193,7 @@ def preview_image(image_input: str | bytes | Path):
     data = input_bytes(image_input)
     if data.startswith(b"%PDF-"):
         return pdf_pages(data, first_only=True)[0].image
-    return _prepare_image(image_input).image
+    return _prepare_image(data).image
 
 
 def _structured(regions, prep, start, *, document_type=None, country=None, barcodes=None):
@@ -213,7 +213,6 @@ def _structured(regions, prep, start, *, document_type=None, country=None, barco
         issuing_region=extraction.issuing_region, field_evidence=extraction.field_evidence,
         checks=extraction.checks, missing_required_fields=extraction.missing_required_fields,
         errors=extraction.errors, warnings=prep.warnings + extraction.warnings,
-        processing_ms=_elapsed_ms(start),
     )
 
 
@@ -319,11 +318,10 @@ def _scan_prepared(prep, start):
     if structured is not None:
         return structured
     classification = classify_document(full)
-    detected_mrz = parse_mrz(full)
-    if (_is_strong_non_passport_classification(classification) and (not configured or english_only)
-            and not (detected_mrz and detected_mrz.overall_checksum_valid)):
-        return _scan_non_passport(prep, start, full_regions=full, doc_cls=classification, try_structured=False)
     mrz = parse_mrz(full)
+    if (_is_strong_non_passport_classification(classification) and (not configured or english_only)
+            and not (mrz and mrz.overall_checksum_valid)):
+        return _scan_non_passport(prep, start, full_regions=full, doc_cls=classification, try_structured=False)
     if mrz and mrz.overall_checksum_valid:
 
         full = recover_passport_mrz(prep.image, full, run_ocr, run_line_ocr, band_ocr=run_band_ocr)
@@ -361,17 +359,6 @@ def _scan_prepared(prep, start):
         full = recover_passport_mrz(prep.image,
             recover_travel_mrz(prep.image, run_kyc_ocr(prep.image), run_line_ocr), run_ocr, run_line_ocr,
             band_ocr=run_band_ocr)
-    if not full:
-        return DocumentScanResult(
-            status="failure",
-            document_type="unknown",
-            page_type="unknown",
-            confidence=0.0,
-            errors=["NO_TEXT_DETECTED"],
-            warnings=prep.warnings,
-            processing_ms=_elapsed_ms(start),
-        )
-
     return _scan_non_passport(prep, start, full_regions=full)
 
 
@@ -399,7 +386,6 @@ def _scan_passport(prep, classification, regions, start, *, full_page_regions=No
             errors=[] if has_fields else ["NO_BACK_PAGE_FIELDS_DETECTED"],
             probe_text=classification.probe_text,
             warnings=prep.warnings + classification.reasons,
-            processing_ms=_elapsed_ms(start),
         )
 
     mrz = parse_mrz(regions)
@@ -431,41 +417,25 @@ def _scan_passport(prep, classification, regions, start, *, full_page_regions=No
     )
     low_confidence = 0.3 <= overall_confidence < 0.7
 
-    if (
+    success = (
         mrz_valid
         and not all_errors
         and fields.passport_number
         and fields.surname
         and overall_confidence >= 0.7
-    ):
-        return DocumentScanResult(
-            status="success",
-            document_type="passport",
-            page_type="passport_biodata",
-            confidence=overall_confidence,
-            fields=fields,
-            mrz_raw=mrz.raw_lines if mrz else None,
-            mrz_valid=mrz_valid,
-            low_confidence=low_confidence,
-            probe_text=classification.probe_text,
-            errors=all_errors,
-            warnings=all_warnings,
-            processing_ms=_elapsed_ms(start),
-        )
-
+    )
     return DocumentScanResult(
-        status="failure",
+        status="success" if success else "failure",
         document_type="passport",
         page_type="passport_biodata",
         confidence=overall_confidence,
-        fields=fields if _has_meaningful_fields(fields) else None,
+        fields=fields if success or _has_meaningful_fields(fields) else None,
         mrz_raw=mrz.raw_lines if mrz else None,
         mrz_valid=mrz_valid,
         low_confidence=low_confidence,
         probe_text=classification.probe_text,
-        errors=all_errors or ["LOW_CONFIDENCE_EXTRACTION"],
+        errors=all_errors if success or all_errors else ["LOW_CONFIDENCE_EXTRACTION"],
         warnings=all_warnings,
-        processing_ms=_elapsed_ms(start),
     )
 
 
@@ -524,7 +494,6 @@ def _scan_non_passport(
             confidence=0.0,
             errors=["NO_TEXT_DETECTED"],
             warnings=prep.warnings,
-            processing_ms=_elapsed_ms(start),
         )
 
     if try_structured:
@@ -555,7 +524,6 @@ def _scan_non_passport(
             unsupported_reason="UNSUPPORTED_DOCUMENT",
             probe_text=[],
             warnings=prep.warnings + doc_cls.reasons,
-            processing_ms=_elapsed_ms(start),
         )
 
     attr, extractor_fn = extractor_entry
@@ -588,7 +556,6 @@ def _scan_non_passport(
         probe_text=[],
         errors=assessment.errors,
         warnings=prep.warnings + doc_cls.reasons + assessment.warnings,
-        processing_ms=_elapsed_ms(start),
     )
     setattr(result, attr, fields)
     return result
@@ -596,11 +563,6 @@ def _scan_non_passport(
 
 def _elapsed_ms(start: float) -> int:
     return int((time.monotonic() - start) * 1000)
-
-
-def _snake_to_camel(name: str) -> str:
-    parts = name.split("_")
-    return parts[0] + "".join(part.title() for part in parts[1:])
 
 
 def _dataclass_to_camel_dict(obj) -> dict | None:
@@ -617,9 +579,7 @@ def _serialise_dataclass_value(value):
     """Recursively serialise nested extractor dataclasses and collections."""
     if hasattr(value, "__dataclass_fields__"):
         return _dataclass_to_camel_dict(value)
-    if isinstance(value, list):
-        return [_serialise_dataclass_value(item) for item in value]
-    if isinstance(value, tuple):
+    if isinstance(value, (list, tuple)):
         return [_serialise_dataclass_value(item) for item in value]
     if isinstance(value, dict):
         return {

@@ -26,9 +26,8 @@ export async function withRetry<T>(
 ): Promise<T> {
   validateRetryOptions(options)
   const { retries, timeoutMs, retryScanTimeout = true } = options
-  let lastError: Error | undefined
 
-  for (let attempt = 0; attempt <= retries; attempt++) {
+  for (let attempt = 0; ; attempt++) {
     const controller = new AbortController()
     let timeout: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<never>((_, reject) => {
@@ -43,7 +42,8 @@ export async function withRetry<T>(
     try {
       return await Promise.race([fn(controller.signal), deadline])
     } catch (err) {
-      lastError = err instanceof Error ? err : new Error(String(err))
+      const lastError = err instanceof Error ? err : new Error(String(err))
+      if (attempt === retries) throw lastError
 
       if (lastError instanceof InputValidationError || (lastError instanceof HttpError && !lastError.retryable)) {
         throw lastError
@@ -54,12 +54,7 @@ export async function withRetry<T>(
       clearTimeout(timeout)
     }
 
-    if (attempt < retries) {
-
-      const delay = Math.min(500 * Math.pow(2, attempt), 5000)
-      await new Promise((r) => setTimeout(r, delay))
-    }
+    const delay = Math.min(500 * Math.pow(2, attempt), 5000)
+    await new Promise((r) => setTimeout(r, delay))
   }
-
-  throw lastError ?? new Error('All retries exhausted')
 }

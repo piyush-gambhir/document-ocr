@@ -201,14 +201,6 @@ def _find_label_region(
     return best[2] if best else None
 
 
-def _prefix_is_label(
-    prefix: str,
-    english_labels: tuple[str, ...],
-    hindi_labels: tuple[str, ...],
-) -> bool:
-    return _label_match_score(prefix, english_labels, hindi_labels) > 0
-
-
 def _inline_value(
     text: str,
     english_labels: tuple[str, ...],
@@ -221,7 +213,7 @@ def _inline_value(
     if len(pieces) != 2:
         return None
     prefix, value = pieces
-    if not _prefix_is_label(prefix, english_labels, hindi_labels):
+    if _label_match_score(prefix, english_labels, hindi_labels) <= 0:
         return None
     cleaned = re.sub(r"\s+", " ", value).strip(" \t:;,–—-")
     return cleaned or None
@@ -349,8 +341,6 @@ def _extract_address(regions: list[TextRegion]) -> str | None:
             break
         if abs(_left(region) - label_left) > 260:
             continue
-        if _is_field_label(region.text) or _is_address_footer(region.text):
-            break
         cleaned = _clean_scalar(region.text)
         if cleaned and cleaned not in parts:
             parts.append(cleaned)

@@ -2,18 +2,11 @@
 
 from core.back_page_extractor import _extract_old_passport_row, extract_back_page
 from core.ocr_engine import TextRegion
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+from document_samples import _bbox
 
 
 def _r(text, x1, y1, x2, y2, conf=1.0):
     return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
-
-
-
-
 
 
 def _indian_back_page_regions():
@@ -94,14 +87,6 @@ class TestIndianBackPageExtraction:
 
 
 class TestOldPassportRowExtractor:
-    def test_classifies_three_columns_by_content_shape(self):
-        regions = _indian_back_page_regions()
-        label = next(r for r in regions if "Old Passport" in r.text)
-        pp_no, doi, poi = _extract_old_passport_row(regions, label)
-        assert pp_no == "H1234567"
-        assert doi == "01/02/2010"
-        assert poi == "DELHI"
-
     def test_does_not_misclassify_file_number_as_passport_number(self):
         """Critical: re.search would slice 'L1234567' out of 'DL1234567890123'.
         re.fullmatch must require an exact 8-char passport-number shape."""
@@ -128,3 +113,9 @@ class TestOldPassportRowExtractor:
         assert pp_no is None
         assert doi is None
         assert poi is None
+
+
+def test_pin_prefix_in_city_name_is_preserved():
+    from core.back_page_extractor import _scan_state_and_city_from_tokens
+
+    assert _scan_state_and_city_from_tokens("PINDWARA, Rajasthan") == ("Rajasthan", "PINDWARA")

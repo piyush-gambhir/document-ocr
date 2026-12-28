@@ -1,13 +1,5 @@
 /* Marketing pages: neutral surfaces, one accent, the product as the picture. */
 @layer components {
-  .display-1 {
-    font-size: clamp(2.5rem, 5.4vw, 4.25rem);
-    line-height: 1.04;
-    letter-spacing: -0.042em;
-    font-weight: 500;
-    text-wrap: balance;
-  }
-
   .display-2 {
     font-size: clamp(2.125rem, 4.2vw, 3.375rem);
     line-height: 1.06;
@@ -29,56 +21,6 @@
     letter-spacing: -0.008em;
     color: var(--muted-foreground);
     text-wrap: pretty;
-  }
-
-  /* A flat stage for a small piece of product. */
-  .tile {
-    position: relative;
-    aspect-ratio: 1 / 1;
-    overflow: hidden;
-    border-radius: 1.5rem;
-    background: var(--hero);
-  }
-
-  .tile-card {
-    border-radius: 0.625rem;
-    background: var(--surface-2);
-    box-shadow: 0 24px 48px -20px rgb(0 0 0 / 0.5);
-  }
-
-  /* A product window. */
-  .frame {
-    overflow: hidden;
-    border-radius: 1.25rem;
-    background: var(--surface-2);
-  }
-
-  .segment {
-    height: 2.25rem;
-    flex-shrink: 0;
-    cursor: pointer;
-    border-radius: 999px;
-    padding-inline: 0.875rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--muted-foreground);
-    transition:
-      color 120ms,
-      background-color 120ms;
-  }
-
-  .segment:hover {
-    color: var(--foreground);
-  }
-
-  .segment[aria-pressed="true"] {
-    background: var(--foreground);
-    color: var(--background);
-  }
-
-  .segment:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: -2px;
   }
 
   .text-link {
@@ -137,24 +79,12 @@ figure.shiki > div:first-child:has(button) + div {
   --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
-.play-wait :is(.m-rise, .m-pop) {
+.play-wait .m-rise {
   opacity: 0;
-}
-
-.play-wait .m-type {
-  clip-path: inset(0 100% 0 0);
 }
 
 .play-on .m-rise {
   animation: m-rise 700ms var(--ease) var(--d, 0ms) both;
-}
-
-.play-on .m-pop {
-  animation: m-pop 420ms var(--ease) var(--d, 0ms) both;
-}
-
-.play-on .m-type {
-  animation: m-type 900ms steps(18, end) var(--d, 0ms) both;
 }
 
 @keyframes m-rise {
@@ -164,46 +94,7 @@ figure.shiki > div:first-child:has(button) + div {
   }
 }
 
-@keyframes m-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.3);
-  }
-}
-
-@keyframes m-type {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
-/* A scanner passes over the document each time the reading starts again. */
-.scan-beam {
-  opacity: 0;
-  animation: scan-beam 1900ms cubic-bezier(0.45, 0, 0.55, 1) 250ms;
-}
-
-@keyframes scan-beam {
-  0% {
-    opacity: 1;
-    transform: translateY(-260px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(1040px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scan-beam {
-    display: none;
-  }
-}
-
-/* One solid colour carries the site: tiles and footer. */
+/* One solid colour carries the site: footer. */
 :root {
   --hero: oklch(0.3 0.09 335);
   --hero-ink: #ffffff;
@@ -222,109 +113,6 @@ figure.shiki > div:first-child:has(button) + div {
   line-height: 1.05;
   text-align: center;
   white-space: nowrap;
-}
-
-/* The first screen: a slow glow, reaching up under the header. */
-.sky {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-  margin-top: -4rem;
-  padding-top: 4rem;
-  background: var(--background);
-  color: var(--foreground);
-}
-
-.sky::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: min(58rem, 100%);
-  background: url("../public/sky.jpg") center / cover;
-  mask-image: linear-gradient(#000 45%, transparent);
-  will-change: transform;
-  animation: sky-drift 24s ease-in-out infinite alternate;
-}
-
-@keyframes sky-drift {
-  from {
-    transform: scale(1.12) translateX(-4%);
-  }
-  to {
-    transform: scale(1.2) translateX(4%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sky::before {
-    animation: none;
-  }
-}
-
-/* Cards spread over the bottom of the hero. They pass behind the words. */
-.hero-copy {
-  position: relative;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.hero-copy a {
-  pointer-events: auto;
-}
-
-.fan {
-  --card: clamp(11rem, 21.5vw, 21rem);
-  --ratio: 1.36;
-  container-type: inline-size;
-  position: relative;
-  height: calc(var(--card) * var(--ratio) * 1.02);
-}
-
-.fan-card {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: var(--card);
-  height: calc(var(--card) * var(--ratio));
-  overflow: hidden;
-  border-radius: 0.5rem;
-  background: #ffffff;
-  color: #17181c;
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  will-change: transform;
-  box-shadow: 0 0 1.25rem rgb(0 0 0 / 0.35);
-  transform: translate(
-      calc(-50% + var(--x) * 100cqw),
-      calc(var(--y) * var(--card) * var(--ratio))
-    )
-    rotate(var(--turn));
-}
-
-.fan-card:active {
-  cursor: grabbing;
-}
-
-.fan-card > * {
-  pointer-events: none;
-}
-
-@media (max-width: 639px) {
-  .fan {
-    --card: 43vw;
-    height: calc(var(--card) * var(--ratio) * 1.72);
-  }
-
-  .fan-card {
-    transform: translate(
-        calc(-50% + var(--tall-x) * 100cqw),
-        calc(var(--tall-y) * var(--card) * var(--ratio))
-      )
-      rotate(var(--tall-turn));
-  }
 }
 
 /* Without lines, panels need a clearer shade of their own. */

@@ -18,7 +18,7 @@ from core.preprocessor import (
     _detect_document,
     _is_plausible_document_quad,
     _load_image,
-    _normalise,
+    _resize,
     _order_points,
     preprocess,
 )
@@ -95,18 +95,18 @@ class TestGlareCheck:
         assert result == "GLARE_DETECTED"
 
 
-class TestNormalise:
+class TestResize:
     def test_preserves_aspect_ratio(self):
 
         img = np.zeros((600, 900, 3), dtype=np.uint8)
-        result = _normalise(img)
+        result = _resize(img)
         assert result.shape[0] == 600
         assert result.shape[1] == 900
 
     def test_downscale_large_image(self):
 
         img = np.zeros((1200, 2400, 3), dtype=np.uint8)
-        result = _normalise(img)
+        result = _resize(img)
         assert result.shape[1] == 1600
         expected_h = int(1200 * (1600 / 2400))
         assert result.shape[0] == expected_h

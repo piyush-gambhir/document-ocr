@@ -75,11 +75,10 @@ def test_specimen_truth_is_pinned_and_matches_the_case():
     base = Path(__file__).resolve().parents[2] / 'benchmarks'
     manifest = json.loads((base / 'additional_profile_samples.json').read_text())
     from benchmarks.public_data import check_bytes
-    for record in manifest['files']:
-        if record['kind'] == 'generated':
-            raw = (base / 'specimen_truth' / record['sourceFile']).read_bytes()
-            check_bytes(raw, record)
-            truth = json.loads(raw)
-            assert truth['documentType'] == manifest['cases'][0]['profile']
-            assert truth['fieldBlock'] == manifest['cases'][0]['fieldBlock']
-            assert len(truth['fields']) == 10
+    record, = (item for item in manifest['files'] if item['kind'] == 'generated')
+    raw = (base / 'specimen_truth' / record['sourceFile']).read_bytes()
+    check_bytes(raw, record)
+    truth = json.loads(raw)
+    assert truth['documentType'] == manifest['cases'][0]['profile']
+    assert truth['fieldBlock'] == manifest['cases'][0]['fieldBlock']
+    assert len(truth['fields']) == 10

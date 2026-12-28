@@ -1,7 +1,4 @@
-"""Tests for OCR result parsing (core/ocr_engine.py).
-
-Does NOT import RapidOCR — only tests the parsing and detection utilities.
-"""
+"""Tests for OCR result parsing (core/ocr_engine.py)."""
 
 import pytest
 import numpy as np
@@ -19,7 +16,6 @@ from core.ocr_engine import (
 
 class TestParseRapidOCRResults:
     def test_parse_normal(self):
-        """Result with 2 boxes, 2 texts, 2 scores → 2 TextRegion objects."""
         result = MagicMock()
         result.boxes = np.array([
             [[0, 0], [100, 0], [100, 30], [0, 30]],
@@ -37,7 +33,6 @@ class TestParseRapidOCRResults:
         assert regions[1].confidence == 0.88
 
     def test_parse_none_boxes(self):
-        """None boxes → empty list."""
         result = MagicMock()
         result.boxes = None
         result.txts = None
@@ -45,7 +40,6 @@ class TestParseRapidOCRResults:
         assert _parse_rapidocr_results(result) == []
 
     def test_parse_none_txts(self):
-        """None txts → empty list."""
         result = MagicMock()
         result.boxes = np.array([[[0, 0], [10, 0], [10, 10], [0, 10]]])
         result.txts = None
@@ -53,7 +47,6 @@ class TestParseRapidOCRResults:
         assert _parse_rapidocr_results(result) == []
 
     def test_parse_skips_empty_text(self):
-        """Empty/whitespace text should be skipped."""
         result = MagicMock()
         result.boxes = np.array([
             [[0, 0], [100, 0], [100, 30], [0, 30]],
@@ -67,7 +60,6 @@ class TestParseRapidOCRResults:
         assert regions[0].text == "HELLO"
 
     def test_parse_single_result(self):
-        """Single detection → single TextRegion."""
         result = MagicMock()
         result.boxes = np.array([[[5, 5], [50, 5], [50, 20], [5, 20]]])
         result.txts = ("SINGLE",)
@@ -81,15 +73,8 @@ class TestParseRapidOCRResults:
 
 
 @pytest.fixture
-def clean_ocr_cache():
-    """Snapshot and restore the singleton OCR instance cache around a test."""
-    saved = dict(ocr_engine._ocr_instances)
-    ocr_engine._ocr_instances.clear()
-    try:
-        yield
-    finally:
-        ocr_engine._ocr_instances.clear()
-        ocr_engine._ocr_instances.update(saved)
+def clean_ocr_cache(monkeypatch):
+    monkeypatch.setattr(ocr_engine, "_ocr_instances", {})
 
 
 class TestGetOCRModelInit:
@@ -121,7 +106,6 @@ class TestGetOCRModelInit:
         assert ocr_engine._ocr_instances["en"] is sentinel
 
     def test_returns_cached_instance_without_reconstructing(self, clean_ocr_cache):
-        """If an instance is already cached, _get_ocr returns it directly."""
         sentinel = object()
         ocr_engine._ocr_instances["en"] = sentinel
         assert _get_ocr("en") is sentinel
@@ -141,7 +125,6 @@ class TestGetOCRModelInit:
 
 class TestNonLatinDetection:
     def test_ascii_text_returns_false(self):
-        """Pure ASCII text should not be detected as non-Latin."""
         regions = [
             TextRegion(text="HELLO WORLD", bbox=[], confidence=0.9),
             TextRegion(text="PASSPORT NUMBER", bbox=[], confidence=0.9),

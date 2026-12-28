@@ -7,33 +7,7 @@ appears as the full Aadhaar number.
 """
 
 from core.aadhaar_extractor import extract_aadhaar
-from core.ocr_engine import TextRegion
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
-
-
-def _r(text, x1, y1, x2, y2, conf=0.95):
-    return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
-
-
-
-VALID_AADHAAR = "9998 8877 7669"
-
-
-
-
-
-
-def _aadhaar_front():
-    return [
-        _r("Government of India", 120, 20, 480, 50),
-        _r("ANJALI VERMA", 120, 120, 360, 150),
-        _r("DOB : 14/07/1994", 120, 160, 360, 188),
-        _r("Female", 120, 196, 240, 224),
-        _r("9998 8877 7669", 120, 260, 380, 292),
-    ]
+from document_samples import _aadhaar_front, _r
 
 
 def _aadhaar_front_yob():
@@ -206,8 +180,6 @@ class TestVidIsolation:
         f = extract_aadhaar(_aadhaar_front_vid_before_number())
         assert f.aadhaar_number == "9998 8877 7669"
         assert f.checksum_valid is True
-
-        assert f.aadhaar_number != "9148 6541 8231"
         assert f.vid == "9148 6541 8231 2156"
 
     def test_only_vid_present_yields_no_aadhaar(self):
@@ -247,6 +219,7 @@ class TestAadhaarBack:
         f = extract_aadhaar(_aadhaar_back())
         assert f.address is not None
         assert "GANDHI ROAD" in f.address
+        assert "9998 8877 7669" not in f.address
         assert f.pincode == "400058"
         assert f.aadhaar_number == "9998 8877 7669"
 
@@ -268,14 +241,6 @@ class TestAadhaarBack:
         f = extract_aadhaar(_aadhaar_back())
         assert f.name is None
 
-    def test_standalone_number_line_excluded_from_address(self):
-        """The Aadhaar number printed below the address block must not be
-        glued onto the address string."""
-        f = extract_aadhaar(_aadhaar_back())
-        assert f.address is not None
-        assert "9998 8877 7669" not in f.address
-        assert "GANDHI ROAD" in f.address
-
 
 
 
@@ -295,3 +260,13 @@ class TestResilience:
         assert f.gender == "FEMALE"
         assert f.date_of_birth is None
         assert f.year_of_birth is None
+
+
+def test_date_before_number_is_not_a_vid():
+    fields = extract_aadhaar([
+        _r("DOB: 15/03/1990", 0, 0, 220, 25),
+        _r("9998 8877 7669", 0, 30, 220, 55),
+    ])
+    assert fields.vid is None
+    assert fields.aadhaar_number == "9998 8877 7669"
+    assert fields.date_of_birth == "15/03/1990"

@@ -1,15 +1,7 @@
 """Deterministic synthetic-region tests for the NREGA job-card extractor."""
 
 from core.nrega_extractor import NregaFields, NregaMember, extract_nrega
-from core.ocr_engine import TextRegion
-
-
-def _bbox(x1, y1, x2, y2):
-    return [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
-
-
-def _r(text, x1, y1, x2, y2, conf=0.95):
-    return TextRegion(text=text, bbox=_bbox(x1, y1, x2, y2), confidence=conf)
+from document_samples import _r
 
 
 def _english_job_card():

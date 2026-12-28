@@ -5,6 +5,11 @@ import {
 } from '../../packages/passport-ocr/src/image'
 
 describe('normalizeToBase64', () => {
+  it.each(['YQ', 'YWI'])('pads unpadded base64 %s for Lambda', async (input) => {
+    const blob = await normalizeToBlob(input)
+    expect(await normalizeToBase64(input)).toBe(Buffer.from(await blob.arrayBuffer()).toString('base64'))
+  })
+
   it('passes through base64 string', async () => {
     const input = 'SGVsbG8gV29ybGQ='
     const result = await normalizeToBase64(input)

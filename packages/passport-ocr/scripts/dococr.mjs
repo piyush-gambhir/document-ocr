@@ -36,7 +36,7 @@ function parse(args) {
 
 function validate(config) {
   if (!config || config.version !== 1 || !targets.includes(config.target)) throw new Error('Invalid dococr.json: version 1 and a supported target are required')
-  if (!/^[a-z][a-z0-9-]{0,39}$/.test(config.name)) throw new Error('name must start with a lowercase letter and contain at most 40 lowercase letters, digits, or hyphens')
+  if (typeof config.name !== 'string' || !/^[a-z][a-z0-9-]{0,39}$/.test(config.name)) throw new Error('name must start with a lowercase letter and contain at most 40 lowercase letters, digits, or hyphens')
   if (!['economy', 'warm'].includes(config.profile)) throw new Error('profile must be economy or warm')
   if (!Array.isArray(config.languages) || config.languages.length < 1 || config.languages.length > 4
       || config.languages.some((language) => !['en', 'latin', 'devanagari', 'ka', 'ta', 'te'].includes(language))

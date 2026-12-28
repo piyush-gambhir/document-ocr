@@ -1,6 +1,5 @@
 """Durable queue restart, concurrency, lease, deletion and privacy boundaries."""
 import json
-import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 

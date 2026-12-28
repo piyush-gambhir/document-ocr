@@ -142,7 +142,7 @@ export interface BaseDocumentScanResult {
   issuingRegion?: string | null
   fieldEvidence?: Record<string, FieldEvidence[]>
   imageSize?: [number, number] | null
-  checks?: Record<string, boolean | string | null>
+  checks?: Record<string, boolean | string | number | null>
   status: DocumentStatus
   documentType: DocumentType
   pageType: PageType

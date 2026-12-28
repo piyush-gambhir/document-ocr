@@ -23,12 +23,10 @@ mkdirSync(destination, { recursive: true })
 for (const name of ['core', 'deploy', 'infra']) {
   if (existsSync(join(repo, name))) cpSync(join(repo, name), join(destination, name), { recursive: true, filter: allowed })
 }
-for (const name of ['pyproject.toml', 'requirements.lock', 'README.md', 'HOSTING.md', 'FEATURES.md', 'LICENSE', '.dockerignore', '.gcloudignore']) {
+for (const name of ['pyproject.toml', 'requirements.lock', 'README.md', 'HOSTING.md', 'FEATURES.md', 'LICENSE', '.gcloudignore']) {
   if (existsSync(join(repo, name))) cpSync(join(repo, name), join(destination, name))
 }
 
-if (!existsSync(join(destination, '.dockerignore'))) {
-  writeFileSync(join(destination, '.dockerignore'), '**\n!core/\n!core/**\n!deploy/\n!deploy/docker/\n!deploy/docker/server.py\n!deploy/lambda/\n!deploy/lambda/handler.py\n!requirements.lock\n**/__pycache__\n')
-}
+cpSync(join(repo, '.dockerignore'), join(destination, '.dockerignore'))
 writeFileSync(join(destination, '.gitignore'), '.env*\n*.pem\n*.key\n*.tfvars\n*.tfstate*\n.venv/\n**/node_modules/\n**/__pycache__/\n**/.terraform/\n**/.wrangler/\n**/.aws-sam/\nbenchmark-data/\nsample-passports/\n')
 console.log(`[sync-hosting] Bundled ${readdirSync(destination).length} source/template entries`)

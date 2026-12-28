@@ -91,6 +91,15 @@ describe('hosting CLI', () => {
     expect(JSON.stringify(deps.log.mock.calls)).not.toContain('synthetic-secret')
   })
 
+  it.each([null, undefined])('rejects a config name of %s', async (name) => {
+    const deps = dependencies()
+    await main(['init', '--target', 'server'], deps)
+    const file = join(cwd, 'dococr.json')
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), name }))
+    await expect(main(['deploy'], deps)).rejects.toThrow('name must start')
+    expect(deps.run).not.toHaveBeenCalled()
+  })
+
   it('fails closed on unknown config fields rather than persisting secrets', async () => {
     const deps = dependencies()
     await main(['init', '--target', 'server'], deps)

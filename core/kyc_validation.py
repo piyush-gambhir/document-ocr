@@ -55,6 +55,7 @@ def assess_kyc_extraction(
     calibrated probability until measured against a private evaluation set.
     """
 
+    warnings: list[str] = []
     if document_type == "pan":
         required = {
             "panNumber": _value(extracted, "pan_number"),
@@ -65,7 +66,6 @@ def assess_kyc_extraction(
         identifier_valid: bool | None = bool(
             identifier and is_valid_pan(identifier)
         )
-        warnings: list[str] = []
     elif document_type == "aadhaar":
         return _assess_aadhaar(extracted, regions)
     elif document_type == "driving_licence":
@@ -78,7 +78,6 @@ def assess_kyc_extraction(
         }
         identifier = _value(extracted, "dl_number")
         identifier_valid = bool(identifier and is_valid_dl(identifier))
-        warnings = []
     elif document_type == "voter_id":
         required = {
             "epicNumber": _value(extracted, "epic_number"),
@@ -89,7 +88,6 @@ def assess_kyc_extraction(
         }
         identifier = _value(extracted, "epic_number")
         identifier_valid = bool(identifier and is_valid_epic(identifier))
-        warnings = []
     elif document_type == "nrega_job_card":
         members = _value(extracted, "members") or []
         member_names = [
@@ -231,14 +229,8 @@ def _build_assessment(
         errors.append("LOW_OCR_CONFIDENCE")
         confidence = min(confidence, 0.49)
 
-    complete = (
-        not missing
-        and identifier_valid is not False
-        and minimum_ocr_confidence
-        >= MIN_OCR_GEOMETRY_CONFIDENCE_FOR_SUCCESS
-    )
     return KycExtractionAssessment(
-        complete=complete,
+        complete=not errors,
         confidence=round(max(0.0, min(confidence, 1.0)), 3),
         identifier_valid=identifier_valid,
         missing_required_fields=missing,
@@ -406,6 +398,4 @@ def _value(obj: Any, name: str) -> Any:
 def _present(value: Any) -> bool:
     if isinstance(value, str):
         return bool(value.strip())
-    if isinstance(value, (list, tuple, set, dict)):
-        return bool(value)
     return bool(value)

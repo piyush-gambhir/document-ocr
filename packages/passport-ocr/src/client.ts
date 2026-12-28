@@ -78,7 +78,7 @@ export class DocumentOCR {
       appendParameters(form, parameters)
       const { status, data } = await this.request(path, signal, { method: 'POST', body: form })
       const body = asObject(data)
-      const valid = body !== null && ['success', 'partial', 'failure'].includes(String(body.status))
+      const valid = body !== null && typeof body.status === 'string' && ['success', 'partial', 'failure'].includes(body.status)
         && Array.isArray(body.results) && body.results.every(isScanResult) && Array.isArray(body.errors)
       checkStatus(status, data, status === 422 && valid)
       if (!valid) throw new Error('Invalid OCR response: expected a batch scan result')
@@ -245,7 +245,7 @@ function jobPath(id: string): string {
 
 function parseJob(data: unknown): OCRJob {
   const body = asObject(data)
-  if (!body || typeof body.id !== 'string' || !['queued', 'running', 'succeeded', 'failed'].includes(String(body.status))
+  if (!body || typeof body.id !== 'string' || typeof body.status !== 'string' || !['queued', 'running', 'succeeded', 'failed'].includes(body.status)
       || typeof body.createdAt !== 'number' || typeof body.expiresAt !== 'number' || typeof body.attempts !== 'number'
       || (body.error !== null && typeof body.error !== 'string')) throw new Error('Invalid OCR response: expected a job')
   return data as OCRJob
@@ -257,7 +257,7 @@ function asObject(data: unknown): Record<string, unknown> | null {
 
 function isScanResult(data: unknown): boolean {
   const body = asObject(data)
-  return body !== null && ['success', 'failure', 'unsupported_page'].includes(String(body.status))
+  return body !== null && typeof body.status === 'string' && ['success', 'failure', 'unsupported_page'].includes(body.status)
     && typeof body.documentType === 'string' && typeof body.pageType === 'string' && Array.isArray(body.errors)
 }
 

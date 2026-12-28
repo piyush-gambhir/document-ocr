@@ -62,7 +62,6 @@ _STATE_CODES: dict[str, str] = {
     "LD": "Lakshadweep", "PY": "Puducherry",
 }
 
-_STATE_NAMES_UPPER = {name.upper() for name in _STATE_CODES.values()}
 _UPPER_TO_CANONICAL_STATE = {name.upper(): name for name in _STATE_CODES.values()}
 
 
@@ -229,15 +228,7 @@ def _parse_address(address_regions: list[TextRegion]) -> tuple[str, str | None, 
                 state = state or _STATE_CODES[m.group(2).upper()]
                 continue
 
-
-            m = re.match(r"^([A-Za-z\s.]+?)\s+(\d{6})\s+([A-Z]{2,3})$", line)
-            if m and m.group(3).upper() in _STATE_CODES:
-                city = city or m.group(1).strip()
-                state = state or _STATE_CODES[m.group(3).upper()]
-                continue
-
-
-            if line.upper() in _STATE_NAMES_UPPER:
+            if line.upper() in _UPPER_TO_CANONICAL_STATE:
                 state = state or line.strip()
                 if i > 0 and not city:
                     city = lines[i - 1].strip()
@@ -245,7 +236,7 @@ def _parse_address(address_regions: list[TextRegion]) -> tuple[str, str | None, 
 
 
             m = re.match(r"^([A-Za-z\s]+?)[\s-]*\d{6}$", line)
-            if m and m.group(1).strip().upper() in _STATE_NAMES_UPPER:
+            if m and m.group(1).strip().upper() in _UPPER_TO_CANONICAL_STATE:
                 state = state or m.group(1).strip()
                 if i > 0 and not city:
                     city = lines[i - 1].strip()
@@ -280,21 +271,17 @@ def _scan_state_and_city_from_tokens(
     for raw in re.split(r"[,;|/]", full_address):
         tok = raw.strip()
 
-        tok = re.sub(r"^PIN[\s:]*", "", tok, flags=re.IGNORECASE).strip()
+        tok = re.sub(r"^PIN(?=\s|:|\d|$)[\s:]*", "", tok, flags=re.IGNORECASE).strip()
         if not tok or re.fullmatch(r"\d{4,6}", tok):
             continue
         tokens.append(tok)
-
-
-
-    upper_to_canonical = {name.upper(): name for name in _STATE_CODES.values()}
 
     state: str | None = None
     state_idx = -1
     for i, tok in enumerate(tokens):
         upper = tok.upper()
-        if upper in upper_to_canonical:
-            state = upper_to_canonical[upper]
+        if upper in _UPPER_TO_CANONICAL_STATE:
+            state = _UPPER_TO_CANONICAL_STATE[upper]
             state_idx = i
             break
         if upper in _STATE_CODES:
@@ -309,7 +296,7 @@ def _scan_state_and_city_from_tokens(
             prev_upper = prev.upper()
             if prev_upper == "INDIA":
                 continue
-            if prev_upper in _STATE_NAMES_UPPER or prev_upper in _STATE_CODES:
+            if prev_upper in _UPPER_TO_CANONICAL_STATE or prev_upper in _STATE_CODES:
                 continue
             city = prev
             break
@@ -330,30 +317,15 @@ def extract_back_page(regions: list[TextRegion]) -> BackPageFields:
     """
     fields = BackPageFields()
 
+    def nearby(labels: list[str]) -> str | None:
+        label = find_visual_field(regions, labels)
+        value = find_visual_value_near(regions, label) if label else None
+        return value.text.strip() if value else None
 
-    father_label = find_visual_field(regions, _FATHER_LABELS)
-    if father_label:
-        val = find_visual_value_near(regions, father_label)
-        if val:
-            fields.father_name = val.text.strip()
-
-    mother_label = find_visual_field(regions, _MOTHER_LABELS)
-    if mother_label:
-        val = find_visual_value_near(regions, mother_label)
-        if val:
-            fields.mother_name = val.text.strip()
-
-    spouse_label = find_visual_field(regions, _SPOUSE_LABELS)
-    if spouse_label:
-        val = find_visual_value_near(regions, spouse_label)
-        if val:
-            fields.spouse_name = val.text.strip()
-
-    file_label = find_visual_field(regions, _FILE_NO_LABELS)
-    if file_label:
-        val = find_visual_value_near(regions, file_label)
-        if val:
-            fields.file_number = val.text.strip()
+    fields.father_name = nearby(_FATHER_LABELS)
+    fields.mother_name = nearby(_MOTHER_LABELS)
+    fields.spouse_name = nearby(_SPOUSE_LABELS)
+    fields.file_number = nearby(_FILE_NO_LABELS)
 
 
     address_label = find_visual_field(regions, _ADDRESS_LABELS)

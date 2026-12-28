@@ -287,21 +287,8 @@ def _looks_like_value(text: str) -> bool:
     return len(re.sub(r"[^A-Za-z]", "", cleaned)) >= 2
 
 
-def _find_name(regions: list[TextRegion]) -> str | None:
-    """Resolve the holder name, avoiding the relation (S/D/W of) value.
-
-    ``find_visual_field`` for "NAME" can latch onto a relation label whose
-    text also contains "NAME" in bilingual cards; we explicitly prefer a label
-    that is exactly/primarily a name label and is not a relation label.
-    """
-    value = find_label_value(regions, _NAME_LABELS)
-    if value and _looks_like_value(value) and not _is_known_label(value):
-        return value.strip()
-    return None
-
-
-def _find_relation(regions: list[TextRegion]) -> str | None:
-    value = find_label_value(regions, _RELATION_LABELS)
+def _find_name(regions: list[TextRegion], labels: list[str]) -> str | None:
+    value = find_label_value(regions, labels)
     if value and _looks_like_value(value) and not _is_known_label(value):
         return value.strip()
     return None
@@ -455,7 +442,6 @@ _OTHER_LABEL_HINTS = [
     "CLASS OF VEHICLE",
     "COV",
     "SIGNATURE",
-    "ISSUING AUTHORITY",
     "AUTHORITY",
 ]
 
@@ -496,8 +482,8 @@ def _find_address(regions: list[TextRegion]) -> str | None:
 def extract_driving_licence(regions: list[TextRegion]) -> DrivingLicenceFields:
     fields = DrivingLicenceFields()
     fields.dl_number = _find_dl_number(regions)
-    fields.name = _find_name(regions)
-    fields.relation_name = _find_relation(regions)
+    fields.name = _find_name(regions, _NAME_LABELS)
+    fields.relation_name = _find_name(regions, _RELATION_LABELS)
     fields.date_of_birth = _labelled_date(regions, _DOB_LABELS)
     fields.issue_date = _labelled_date(regions, _DOI_LABELS)
     primary_validity, transport_validity = _find_validity_date(regions)
