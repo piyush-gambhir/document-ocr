@@ -1,37 +1,26 @@
-import { BrandIcon } from "@/components/brand-icon";
 import Link from "next/link";
 
-import { Wordmark } from "@/components/wordmark";
+import { GithubIcon } from "@/components/github-icon";
 import { site } from "@/lib/site";
-
-const linkClass =
-  "focus-ring flex min-h-9 items-center rounded-md text-sm transition-opacity hover:opacity-70";
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
-      <div className="site-container flex flex-col gap-8 py-10 md:flex-row md:items-start md:justify-between">
-        <div>
-          <Wordmark />
-          <p className="mt-3 text-sm">{site.footnote}</p>
-        </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
-          {site.footer.map(({ label, href }) =>
-            href.startsWith("/") ? (
-              <Link key={label} href={href} className={linkClass}>
-                {label}
-              </Link>
-            ) : (
-              <a key={label} href={href} className={linkClass}>
-                {label === "GitHub" && <BrandIcon name="github" />} {label}
-              </a>
-            ),
-          )}
+    <footer className="bg-raised">
+      <div className="wrap grid gap-5 py-10 text-[0.9375rem] text-soft">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-7">
+          {site.footer.map(({ label, href }) => (
+            <Link
+              key={label}
+              href={href}
+              className="inline-flex min-h-11 min-w-11 items-center gap-2 hover:text-ink"
+            >
+              {label === "GitHub" ? <GithubIcon /> : null}
+              {label}
+            </Link>
+          ))}
         </nav>
+        <p className="text-sm">{site.footnote}</p>
       </div>
-      <p aria-hidden className="footer-name" style={{ fontSize: "15.2vw" }}>
-        {site.name}
-      </p>
     </footer>
   );
 }

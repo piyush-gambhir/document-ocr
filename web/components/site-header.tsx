@@ -1,120 +1,90 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
-
-import { Wordmark } from "@/components/wordmark";
+import { useSearchContext } from "fumadocs-ui/contexts/search";
+import { GithubIcon } from "@/components/github-icon";
+import { SiteMark } from "@/components/site-mark";
 import { site } from "@/lib/site";
+import { fieldColor, themeColor } from "@/lib/theme-color";
+import { cn } from "@/lib/utils";
 
-const navLink =
-  "focus-ring focus-visible:-outline-offset-2! flex min-h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors hover:bg-foreground/5";
-const iconButton =
-  "focus-ring focus-visible:-outline-offset-2! size-9 cursor-pointer place-items-center rounded-full transition-colors hover:bg-foreground/5";
+const link =
+  "flex h-11 items-center gap-2 rounded-lg px-3 text-[0.9375rem] font-medium text-soft hover:bg-raised hover:text-ink";
 
-export function SiteHeader() {
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLElement>(null);
+export function SiteHeader({
+  overField = false,
+}: {
+  /** Wear the hero's colour until the hero has scrolled away. */
+  overField?: boolean;
+}) {
+  const { setOpenSearch } = useSearchContext();
+  const [onField, setOnField] = useState(overField);
+  const bar = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (menu.current?.contains(document.activeElement))
-        toggle.current?.focus();
-      setOpen(false);
-    };
-    const scroll = () => setScrolled(window.scrollY > 8);
-    scroll();
-    window.addEventListener("keydown", close);
-    window.addEventListener("scroll", scroll, { passive: true });
+    const end = overField && document.querySelector("[data-field-end]");
+    if (!end) return;
+    const check = () =>
+      setOnField(
+        end.getBoundingClientRect().top > (bar.current?.offsetHeight ?? 0),
+      );
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
     return () => {
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
     };
-  }, []);
+  }, [overField]);
+
+  // The browser's own bar goes with ours.
+  useEffect(() => {
+    if (!overField) return;
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]'))
+      meta.setAttribute("content", onField ? fieldColor : themeColor.dark);
+  }, [overField, onField]);
 
   return (
     <header
-      className={`sticky top-0 z-50 transition-colors duration-200 ${
-        open
-          ? "bg-background"
-          : scrolled
-            ? "bg-background/85 backdrop-blur-md"
-            : ""
-      }`}
+      ref={bar}
+      className={cn(
+        "site-header sticky top-0 z-40 bg-page text-ink",
+        onField && "on-field",
+      )}
     >
-      <div className="site-container flex h-16 items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
+      <div className="wrap flex h-16 items-center">
         <Link
           href="/"
-          aria-label={`${site.name} home`}
-          className="focus-ring flex min-h-9 items-center justify-self-start rounded-md"
+          className="mr-auto flex h-11 min-w-0 items-center gap-2 font-semibold"
         >
-          <Wordmark />
+          <SiteMark insideOut />
+          <span className="text-[1.0625rem] leading-tight tracking-[-0.01em] max-[24rem]:text-[0.9375rem]">
+            {site.title}
+          </span>
         </Link>
-
-        <nav aria-label="Main" className="hidden items-center md:flex">
-          {site.nav.map(({ label, href }) => (
-            <Link key={label} href={href} className={navLink}>
-              {label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex items-center justify-end gap-1">
-          <a href={site.repository} className={`${navLink} hidden sm:flex`}>
+        <nav aria-label="Main" className="flex items-center">
+          <Link href="/docs" className={link}>
+            Docs
+          </Link>
+          <Link href="/#documents" className={`${link} max-sm:hidden`}>
+            Documents
+          </Link>
+          <a href={site.repository} className={`${link} max-sm:hidden`}>
+            <GithubIcon />
             GitHub
           </a>
-          <Link
-            href={site.action.href}
-            className="btn btn-primary ml-2 hidden min-h-9 px-3.5 text-sm sm:inline-flex"
-          >
-            {site.action.label}
-          </Link>
-          <button
-            ref={toggle}
-            type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            onClick={() => setOpen((value) => !value)}
-            className={`${iconButton} grid size-11 md:hidden`}
-          >
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
-        </div>
-      </div>
-
-      {open ? (
-        <nav
-          ref={menu}
-          id="mobile-menu"
-          aria-label="Mobile"
-          className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto bg-background pt-2 pb-5 md:hidden"
-        >
-          <div className="site-container flex flex-col">
-            {[...site.nav, { label: "GitHub", href: site.repository }].map(
-              ({ label, href }) => (
-                <Link
-                  key={label}
-                  href={href}
-                  onClick={() => setOpen(false)}
-                  className="focus-ring rounded-md py-3 font-medium"
-                >
-                  {label}
-                </Link>
-              ),
-            )}
-            <Link
-              href={site.action.href}
-              className="btn btn-primary mt-3 sm:hidden"
-            >
-              {site.action.label}
-            </Link>
-          </div>
         </nav>
-      ) : null}
+        <button
+          type="button"
+          aria-label="Search the docs"
+          onClick={() => setOpenSearch(true)}
+          className="-mr-3 grid size-11 shrink-0 place-items-center rounded-lg text-soft hover:bg-raised hover:text-ink"
+        >
+          <Search className="size-[1.125rem]" />
+        </button>
+      </div>
     </header>
   );
 }
