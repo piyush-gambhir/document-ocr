@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import core.pipeline as pipeline
+from core import second_reader
 from core.preprocessor import PreprocessResult
 from core.turned_page import is_sideways, quarter_turns, turn_boxes_upright
 from passport_pages import name_line, number_line, page, text
@@ -76,6 +77,18 @@ def test_a_wrong_hint_is_reported_once_on_a_turned_page(scan):
 
 
 def test_turned_front_alone_changes_nothing(scan):
+    result, _ = scan({0: UNREADABLE, 2: FRONT})
+    assert (result.status, result.document_type) == ('unsupported_page', 'unknown')
+
+
+def test_turned_front_is_taken_when_the_second_reader_confirms_it(scan, monkeypatch):
+    read = Mock(return_value=(second_reader.parse_lines((name_line('SHARMA', 'ANITA'), number_line())), 0.97))
+    monkeypatch.setenv(second_reader.READER_ENV, 'fastmrz')
+    monkeypatch.setattr(second_reader, 'read_code_line', read)
+    monkeypatch.setattr(pipeline, '_load_image', lambda _: None)
+    result, _ = scan({0: UNREADABLE, 2: FRONT})
+    assert (result.status, result.fields.given_names, read.call_count) == ('success', 'ANITA', 1)
+    read.return_value = None
     result, _ = scan({0: UNREADABLE, 2: FRONT})
     assert (result.status, result.document_type) == ('unsupported_page', 'unknown')
 

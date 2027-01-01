@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -54,6 +55,8 @@ class PreprocessResult:
 
     # OCR of the bottom of ``image``, when admitting the image already needed it.
     targeted_regions: list | None = field(default=None, repr=False)
+    # Decodes the image as it was sent, in full size.
+    load_original: Callable[[], np.ndarray] | None = field(default=None, repr=False)
 
 
 

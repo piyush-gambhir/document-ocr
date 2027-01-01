@@ -1,0 +1,4 @@
+# Optional second reader for passport code lines (core/second_reader.py).
+# Install with --no-deps: its opencv-python-headless would overwrite the opencv-python
+# files that the first reader uses. The OpenCV, NumPy and PDFium already installed work.
+fastmrz==3.2.0 --hash=sha256:019604eecf22e71f94ca498d88b32c83df2ad54f14bf15c54d62488637605c45

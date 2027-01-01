@@ -38,6 +38,16 @@ the best evidence it has. Set it on the service, not at build time. Use `off` fo
 no limit or `0` to disable recovery. On 2 vCPU, failed passport scans otherwise
 spent 10+ seconds in re-reads that rarely changed the outcome.
 
+`DOCUMENT_OCR_SECOND_READER=fastmrz` turns on a second reader for passport code
+lines ([core/second_reader.py](core/second_reader.py)). It is off by default and not
+in the images. Add it with
+`pip install --no-deps -r requirements-second-reader.txt`: without `--no-deps` its
+OpenCV package overwrites the one in use. Fronts on which the two readers and the
+page do not agree fail with `SECOND_READER_DISAGREES`. Turned fronts, and blurry ones
+without a readable code line, are only accepted when it confirms them. If it finds no
+valid code line, the names have to be printed on the page, or the scan fails with
+`NAME_NOT_CONFIRMED`. If it is missing or fails, scans keep the first reader's result.
+
 ## Google Cloud Run
 
 Prerequisites: a billed Google Cloud project, `gcloud`, Python 3, authenticated CLI
