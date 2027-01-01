@@ -98,6 +98,11 @@ def classify_passport_page(regions: list[TextRegion]) -> PageClassification:
     )
 
 
+def count_back_labels(regions: list[TextRegion]) -> int:
+    """How many different labels of a passport back page are printed."""
+    return _count_matches([_normalise_text(region.text) for region in regions], _NON_BIODATA_HINTS)
+
+
 def _count_matches(normalised_regions: list[str], hints: list[str]) -> int:
     matched_hints: set[str] = set()
     for hint in hints:

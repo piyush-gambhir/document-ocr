@@ -1,5 +1,6 @@
 """Passport orchestration regressions with real parsing and synthetic OCR regions."""
 
+from dataclasses import replace
 from datetime import date, timedelta
 from unittest.mock import Mock
 
@@ -274,16 +275,69 @@ def test_blur_gate_yields_to_a_checksum_valid_mrz(monkeypatch):
 @pytest.mark.parametrize('probe', [[], [region('Name of Father', 50), region('Address', 100)],
                                    [region('P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<', 800),
                                     region('L898902C36UTO7408122F1204159ZE184226B<<<<<19', 850)]])
-def test_blur_rejection_stands_without_a_valid_mrz(monkeypatch, probe):
+def test_blur_rejection_stands_without_a_readable_passport(monkeypatch, probe):
     _blurry_until_forced(monkeypatch)
-    monkeypatch.setattr(pipeline, '_extract_targeted_regions', lambda _: probe)
-    full = Mock()
-    monkeypatch.setattr(pipeline, 'run_ocr', full)
-    monkeypatch.setattr(pipeline, 'run_kyc_ocr', full)
+    _page_reads_as(monkeypatch, probe)
     result = pipeline.scan(b'synthetic')
     assert result.status == 'failure'
-    assert result.errors == ['IMAGE_TOO_BLURRY']
-    full.assert_not_called()
+    assert (result.document_type, result.errors) == ('unknown', ['IMAGE_TOO_BLURRY'])
+
+
+def _page_reads_as(monkeypatch, regions):
+    monkeypatch.setattr(pipeline, '_extract_targeted_regions', lambda _: regions)
+    for reader in ('run_ocr', 'run_kyc_ocr'):
+        monkeypatch.setattr(pipeline, reader, lambda _image, **_k: regions)
+    for reader in ('run_line_ocr', 'run_band_ocr'):
+        monkeypatch.setattr(pipeline, reader, lambda _image, **_k: [])
+
+
+BLURRY_BACK = [region('Name of Father', 50), region('RAMESH SHARMA', 85), region('Name of Mother', 150),
+               region('SUNITA SHARMA', 185), region('Address', 250), region('12 MADE UP LANE', 285)]
+
+
+def test_blurry_back_page_with_labels_and_values_is_read(monkeypatch):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, BLURRY_BACK)
+    result = pipeline.scan(b'synthetic')
+    assert (result.status, result.page_type) == ('success', 'passport_non_biodata')
+    assert result.back_page_fields.father_name == 'RAMESH SHARMA'
+    assert 'BLUR_CHECK_OVERRIDDEN_BY_READABLE_PAGE' in result.warnings
+
+
+@pytest.mark.parametrize('regions', [
+    [replace(item, confidence=0.31) if index % 2 else item for index, item in enumerate(BLURRY_BACK)],  # no value is sure
+    [replace(item, confidence=0.31) if index == 2 else item for index, item in enumerate(BLURRY_BACK)],  # one label is unsure
+    BLURRY_BACK[:4],                                                              # two labels only
+    [region('INCOME TAX DEPARTMENT', 50), region('Permanent Account Number', 100), region('ABCPE1234F', 150),
+     region('Name', 200), region('MADE UP PERSON', 235), region('Date of Birth', 300), region('15/08/1985', 335)],
+])
+def test_other_blurry_pages_stay_refused(monkeypatch, regions):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, regions)
+    assert pipeline.scan(b'synthetic').errors == ['IMAGE_TOO_BLURRY']
+
+
+def test_unsure_value_on_a_blurry_back_is_left_empty(monkeypatch):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, [replace(item, confidence=0.31) if index == 3 else item for index, item in enumerate(BLURRY_BACK)])
+    back = pipeline.scan(b'synthetic').back_page_fields
+    assert (back.father_name, back.mother_name, back.address) == ('RAMESH SHARMA', None, '12 MADE UP LANE')
+
+
+def test_blurry_back_is_refused_with_evidence_because_the_preview_is(monkeypatch):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, BLURRY_BACK)
+    assert pipeline.scan(b'synthetic', include_evidence=True).errors == ['IMAGE_TOO_BLURRY']
+
+
+def test_unreadable_blurry_page_is_read_once_in_full(monkeypatch):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, [])
+    read = Mock(return_value=[region('MADE UP STORE', 50), region('TOTAL 12.00', 100), region('THANK YOU', 150)])
+    monkeypatch.setattr(pipeline, 'run_ocr', read)
+    monkeypatch.setattr(pipeline, 'run_kyc_ocr', read)
+    assert pipeline.scan(b'synthetic').errors == ['IMAGE_TOO_BLURRY']
+    assert read.call_count == 1
 
 
 def test_other_quality_errors_are_not_overridden(monkeypatch):

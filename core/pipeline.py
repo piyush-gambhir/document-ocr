@@ -16,7 +16,7 @@ import numpy as np
 
 from .aadhaar_extractor import AadhaarFields, extract_aadhaar
 from .back_page_extractor import BackPageFields, extract_back_page
-from .document_classifier import classify_document
+from .document_classifier import _MIN_PASSPORT_BACK_LABELS, classify_document
 from .driving_licence_extractor import DrivingLicenceFields, extract_driving_licence
 from .kyc_ocr import run_kyc_ocr
 from .kyc_validation import (
@@ -33,7 +33,7 @@ from .ead_recovery import recover_ead_fields
 from .npr_extractor import NprLetterFields, extract_npr_letter
 from .nrega_extractor import NregaFields, extract_nrega
 from .ocr_engine import TextRegion, run_band_ocr, run_line_ocr, run_ocr, shared_page_reads
-from .page_classifier import classify_passport_page
+from .page_classifier import classify_passport_page, count_back_labels
 from .pan_extractor import PanFields, extract_pan
 from .preprocessor import ImageQualityError, PreprocessResult, enhance_contrast, preprocess
 from .document_registry import validate_document_hint
@@ -45,6 +45,9 @@ from .validator import full_date, validate, find_visual_field, find_visual_value
 from .voter_id_extractor import VoterIdFields, extract_voter_id
 
 TARGETED_CROP_TOP_RATIO = 0.45
+READABLE_DESPITE_BLUR = "BLUR_CHECK_OVERRIDDEN_BY_READABLE_PAGE"
+# A value read from a blurry page needs at least this confidence, as a whole scan does.
+MIN_BLURRY_TEXT_CONFIDENCE = 0.7
 
 
 @dataclass
@@ -153,7 +156,14 @@ def scan(
             warnings = ["PDF_ADDITIONAL_PAGES_IGNORED"] if page.total > 1 else []
             prep = PreprocessResult(page.image, warnings)
             return _scan_page(prep, start, document_type, country, include_evidence, native=page.regions)
-        prep = _prepare_image(data)
+        try:
+            prep = preprocess(data)
+        except ImageQualityError as exc:
+            prep = _prepare_blurry(data, exc)
+            if not _admit_valid_code_line(prep):
+                if include_evidence:    # its coordinates belong to preview_image(), which refuses this page
+                    raise
+                return _scan_blurry(prep, exc, start, document_type, country)
     except ImageQualityError as exc:
         return DocumentScanResult("failure", "unknown", "unknown", 0.0,
                                   errors=[str(exc)], processing_ms=_elapsed_ms(start))
@@ -165,33 +175,66 @@ def _prepare_image(image_input) -> PreprocessResult:
     try:
         return preprocess(image_input)
     except ImageQualityError as exc:
-        prep = _readable_despite_blur(image_input, exc)
-        if prep is None:
+        prep = _prepare_blurry(image_input, exc)
+        if not _admit_valid_code_line(prep):
             raise
         return prep
 
 
-def _readable_despite_blur(image_input, exc: ImageQualityError) -> PreprocessResult | None:
-    """Overrule the blur gate only for a passport whose MRZ reads with valid check digits.
+def _prepare_blurry(image_input, exc: ImageQualityError) -> PreprocessResult:
+    """Prepare an image that only the blur gate refused; raise ``exc`` for any other problem.
 
     The gate scores sharpness over the whole frame, so a sharp passport that
-    fills part of a large photo can fall below it. Check digits cannot validate
-    on a genuinely unreadable image, so they decide; everything else keeps the
-    rejection, including back pages, which carry no MRZ.
+    fills part of a large photo can fall below it.
     """
     if str(exc) != "IMAGE_TOO_BLURRY":
-        return None
+        raise exc
     try:
         prep = preprocess(image_input, blur_threshold=0)
     except ImageQualityError:
-        return None
-    probe = _extract_targeted_regions(prep.image)
-    mrz = parse_mrz(probe)
-    if not (mrz and mrz.overall_checksum_valid):
-        return None
-    prep.warnings.append("BLUR_CHECK_OVERRIDDEN_BY_VALID_MRZ")
-    prep.targeted_regions = probe
+        raise exc from None
+    prep.targeted_regions = _extract_targeted_regions(prep.image)
     return prep
+
+
+def _admit_valid_code_line(prep: PreprocessResult) -> bool:
+    """Check digits cannot validate on an unreadable image, so they overrule the gate."""
+    mrz = parse_mrz(prep.targeted_regions)
+    if not (mrz and mrz.overall_checksum_valid):
+        return False
+    prep.warnings.append("BLUR_CHECK_OVERRIDDEN_BY_VALID_MRZ")
+    return True
+
+
+def _scan_blurry(prep, exc, start, document_type, country) -> DocumentScanResult:
+    """Read the whole page once before refusing it as too blurry."""
+    prep.warnings.append(READABLE_DESPITE_BLUR)
+    result = _scan_page(prep, start, document_type, country, False)
+    if result.status == "success" and _is_readable_back(result):
+        return result
+    raise exc
+
+
+def _clear_text(regions: list[TextRegion]) -> list[TextRegion]:
+    return [region for region in regions if region.confidence >= MIN_BLURRY_TEXT_CONFIDENCE]
+
+
+def _is_readable_back(result: DocumentScanResult) -> bool:
+    return (result.page_type == "passport_non_biodata"
+            and count_back_labels(_clear_text(result.page_regions or [])) >= _MIN_PASSPORT_BACK_LABELS)
+
+
+def _extract_blurry_back(regions: list[TextRegion]) -> BackPageFields:
+    """Only the values that stay the same without the uncertain text; the others are left empty."""
+    values, certain = extract_back_page(regions), extract_back_page(_clear_text(regions))
+    _drop_uncertain(values, certain, [item.name for item in dataclass_fields(values)])
+    return values
+
+
+def _drop_uncertain(values, certain, names) -> None:
+    for name in names:
+        if getattr(values, name) != getattr(certain, name):
+            setattr(values, name, None)
 
 
 def preview_image(image_input: str | bytes | Path):
@@ -312,8 +355,13 @@ def _scan_page_bounded(prep, start, document_type, country, include_evidence, *,
 
 
 def _nothing_recognised(result) -> bool:
-    """Text was found, but no code line and no passport label."""
+    """Text was found, but no code line and no passport label.
+
+    A page that also failed the blur gate has been read twice by then, so it is left alone.
+    """
     regions = result.page_regions
+    if READABLE_DESPITE_BLUR in result.warnings:
+        return False
     return bool(result.document_type == "unknown" and regions and not has_mrz_anchor(regions)
                 and classify_passport_page(regions).reasons == ["NO_PASSPORT_HINTS"])
 
@@ -408,7 +456,8 @@ def _scan_passport(prep, classification, regions, start, *, full_page_regions=No
     if is_sideways(full_page_regions):
         full_page_regions = turn_boxes_upright(full_page_regions)
     if classification.page_type == "passport_non_biodata":
-        back_fields = extract_back_page(full_page_regions)
+        blurry = READABLE_DESPITE_BLUR in prep.warnings
+        back_fields = (_extract_blurry_back if blurry else extract_back_page)(full_page_regions)
         has_fields = any(
             getattr(back_fields, item.name)
             for item in dataclass_fields(back_fields)
@@ -422,6 +471,7 @@ def _scan_passport(prep, classification, regions, start, *, full_page_regions=No
             errors=[] if has_fields else ["NO_BACK_PAGE_FIELDS_DETECTED"],
             probe_text=classification.probe_text,
             warnings=prep.warnings + classification.reasons,
+            page_regions=full_page_regions,
         )
 
     mrz = parse_mrz(regions)
