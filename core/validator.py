@@ -377,6 +377,11 @@ def validate(
         if not is_known_mrz_country(mrz.nationality.value):
             errors.append("UNKNOWN_NATIONALITY")
 
+        # Some letters and digits give the same check digit (A/0, G/6, S/8), so a misread
+        # one passes it. Indian numbers are K1234567, or KA123456 on e-passports.
+        if code == "IND" and not re.fullmatch(r"[A-Z](?:[0-9]{7}|[A-Z][0-9]{6})", mrz.passport_number.value or ""):
+            errors.append("IMPLAUSIBLE_PASSPORT_NUMBER")
+
 
 
 
