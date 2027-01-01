@@ -333,3 +333,17 @@ class TestValidation:
         result = validate(mrz=mrz, regions=regions)
 
         assert result.confidence == 0.79
+
+
+def test_value_under_its_label_is_found_on_a_tilted_page():
+    from core.back_page_extractor import extract_back_page
+    from core.ocr_engine import TextRegion
+
+    def tilted(value, y, width):    # 3 degrees: the right end lies lower
+        drop = round(width * 0.05)
+        return TextRegion(value, [[40, y], [40 + width, y + drop], [40 + width, y + drop + 24], [40, y + 24]], 0.98)
+
+    fields = extract_back_page([
+        tilted('Name of Mother', 100, 420), tilted('SUNITA SHARMA', 128, 200),
+        tilted('Name of Spouse', 180, 420), tilted('RAVI SHARMA', 208, 200), tilted('Address', 260, 420)])
+    assert (fields.mother_name, fields.spouse_name) == ('SUNITA SHARMA', 'RAVI SHARMA')

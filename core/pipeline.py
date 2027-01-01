@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field, fields as dataclass_fields
+from datetime import date
 from pathlib import Path
 
 from .aadhaar_extractor import AadhaarFields, extract_aadhaar
@@ -37,7 +38,7 @@ from .document_registry import validate_document_hint
 from .barcodes import decode_barcodes
 from .document_input import input_bytes, pdf_pages
 from .evidence import camel as _snake_to_camel, document_fields as collect_fields, field_evidence as collect_evidence
-from .validator import validate, find_visual_field, find_visual_value_near
+from .validator import full_date, validate, find_visual_field, find_visual_value_near
 from .voter_id_extractor import VoterIdFields, extract_voter_id
 
 TARGETED_CROP_TOP_RATIO = 0.45
@@ -656,6 +657,10 @@ def _build_fields(
         regions,
         ["DATE OF ISSUE", "ISSUE DATE", "ISSUED", "DÉLIVRANCE"],
     )
+    issued = full_date(fields.issue_date or "")
+    if (issued is None or issued > date.today()
+            or not (fields.date_of_birth or "") < issued.isoformat() < (fields.expiry_date or "9999")):
+        fields.issue_date = None
     fields.place_of_birth = _extract_visual_field(
         regions,
         ["PLACE OF BIRTH", "BIRTHPLACE", "LIEU DE NAISSANCE"],

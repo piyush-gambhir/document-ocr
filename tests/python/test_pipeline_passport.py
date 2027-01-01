@@ -1,5 +1,6 @@
 """Passport orchestration regressions with real parsing and synthetic OCR regions."""
 
+from datetime import date, timedelta
 from unittest.mock import Mock
 
 import numpy as np
@@ -39,6 +40,26 @@ def prepare(monkeypatch):
         return calls
 
     return install
+
+
+@pytest.mark.parametrize('printed, kept', [
+    ('15/04/2002', True), ('15/042002', True), ('15 Apr 2002', True), ('15 MAI/MAY 2002', True), ('2002-04-15', True),
+    ('15 AOÛT 2002', True), ('15 DÉC 2002', True), ('15 FÉV 2002', True),
+    ('F', False), ('ISSUED 15/04/2002', False), ('15/04', False), ('5/04/2002', False), ('4/2002', False), ('31/04/2002', False), ('15/04/02', False),
+    ('12/08/1974', False),     # the day of birth
+    ('15/04/2012', False),     # the day of expiry
+])
+def test_issue_date_is_complete_and_between_birth_and_expiry(prepare, printed, kept):
+    prepare(mrz_regions(), [region('Date of Issue', 300), region(printed, 330), *mrz_regions()])
+    result = pipeline.scan(b'synthetic')
+    assert (result.status, result.fields.issue_date) == ('success', printed if kept else None)
+
+
+@pytest.mark.parametrize('days, kept', [(0, True), (1, False)])
+def test_issue_date_is_not_in_the_future(days, kept):
+    printed = (date.today() + timedelta(days)).strftime('%d/%m/%Y')
+    fields = pipeline._build_fields(None, [region('Date of Issue', 300), region(printed, 330)])
+    assert fields.issue_date == (printed if kept else None)
 
 
 def test_valid_cropped_mrz_still_extracts_fields_above_crop(prepare):

@@ -6,6 +6,7 @@ a final confidence score.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
@@ -143,13 +144,19 @@ def find_label_row_left_edge(
     return leftmost
 
 
+def _left_edge(region: TextRegion) -> tuple[int, int]:
+    """Top and bottom of the left end. On a tilted page the far end of a long label lies much lower or higher."""
+    ys = [y for _, y in sorted((point[0], point[1]) for point in region.bbox)[:2]]
+    return min(ys), max(ys)
+
+
 def find_visual_value_near(
     regions: list[TextRegion],
     label_region: TextRegion,
     max_y_distance: int = 80,
 ) -> TextRegion | None:
     """Find the OCR region immediately below a label region."""
-    label_bottom = max(p[1] for p in label_region.bbox)
+    label_bottom = _left_edge(label_region)[1]
     label_left = find_label_row_left_edge(regions, label_region)
     min_vertical_overlap = 10
 
@@ -157,7 +164,7 @@ def find_visual_value_near(
     for region in regions:
         if region is label_region or _looks_like_field_label(region.text):
             continue
-        top = min(p[1] for p in region.bbox)
+        top = _left_edge(region)[0]
         left = min(p[0] for p in region.bbox)
         vertical_gap = top - label_bottom
         if -min_vertical_overlap <= vertical_gap < max_y_distance:
@@ -243,6 +250,21 @@ def _parse_date_flexible(text: str) -> date | None:
     for fmt in formats:
         try:
             return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def full_date(text: str) -> date | None:
+    """A printed date with day, month and four-digit year. None when a part is missing: 3/2024, 1/07/2025."""
+    text = "".join(c for c in unicodedata.normalize("NFKD", text.upper()) if not unicodedata.combining(c))
+    if year_first := re.fullmatch(r"\W*(\d{4})\W+(\d\d)\W+(\d\d)\W*", text):
+        text = " ".join(reversed(year_first.groups()))
+    parts = re.fullmatch(r"\W*(\d\d)\W*(\d\d|[A-Z]{3,}(?:\W+[A-Z]{3,})?)\W*(\d{4})\W*", text)
+    for month in re.findall(r"\d+|[A-Z]+", parts[2]) if parts else ():    # JUN/JUIN: one of them is English
+        month = {"FEV": "FEB", "AOU": "AUG"}.get(month[:3], month[:3])
+        try:
+            return datetime.strptime(f"{parts[1]} {month} {parts[3]}", "%d %m %Y" if month.isdigit() else "%d %b %Y").date()
         except ValueError:
             continue
     return None
