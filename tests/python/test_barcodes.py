@@ -56,6 +56,15 @@ def test_non_aamva_barcode_is_ignored(payload):
     assert parse_aamva(payload) is None
 
 
+def test_noise_that_breaks_the_decoder_is_no_barcode(monkeypatch):
+    zxingcpp = pytest.importorskip("zxingcpp")
+
+    def fail(_image):
+        raise ValueError("Codeword length exceeds field maximum")
+    monkeypatch.setattr(zxingcpp, "read_barcodes", fail)
+    assert decode_barcodes(np.zeros((8, 8), np.uint8)) == []
+
+
 def test_real_pdf417_image_round_trip():
     zxingcpp = pytest.importorskip("zxingcpp")
     payload = aamva_payload()

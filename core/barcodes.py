@@ -48,8 +48,13 @@ def decode_barcodes(image: np.ndarray) -> list[BarcodeResult]:
 
     if image.ndim == 3:
         image = _channel_mean(image[:, :, :3])
+    try:
+        barcodes = zxingcpp.read_barcodes(np.ascontiguousarray(image))
+    except (RuntimeError, ValueError):
+        # Noise can look like the start of a PDF417 code ("Codeword length exceeds field maximum").
+        return []
     results = []
-    for barcode in zxingcpp.read_barcodes(np.ascontiguousarray(image)):
+    for barcode in barcodes:
         if not barcode.valid:
             continue
         position = barcode.position
