@@ -12,6 +12,8 @@ from dataclasses import dataclass, field, fields as dataclass_fields
 from datetime import date
 from pathlib import Path
 
+import numpy as np
+
 from .aadhaar_extractor import AadhaarFields, extract_aadhaar
 from .back_page_extractor import BackPageFields, extract_back_page
 from .document_classifier import classify_document
@@ -26,7 +28,7 @@ from .mrz_recovery import has_mrz_anchor, recover_passport_mrz
 from .form_recovery import recover_form_fields
 from .card_recovery import recover_card_fields
 from .travel_recovery import recover_travel_mrz
-from .recovery_budget import recovery_deadline
+from .recovery_budget import recovery_allowed, recovery_deadline
 from .ead_recovery import recover_ead_fields
 from .npr_extractor import NprLetterFields, extract_npr_letter
 from .nrega_extractor import NregaFields, extract_nrega
@@ -38,7 +40,8 @@ from .document_registry import validate_document_hint
 from .barcodes import decode_barcodes
 from .document_input import input_bytes, pdf_pages
 from .evidence import camel as _snake_to_camel, document_fields as collect_fields, field_evidence as collect_evidence
-from .validator import full_date, validate, find_visual_field, find_visual_value_near
+from .turned_page import is_sideways, quarter_turns, turn_boxes_upright
+from .validator import full_date, validate, find_visual_field, find_visual_value_near, has_own_label
 from .voter_id_extractor import VoterIdFields, extract_voter_id
 
 TARGETED_CROP_TOP_RATIO = 0.45
@@ -90,6 +93,8 @@ class DocumentScanResult:
     field_evidence: dict | None = None
     checks: dict | None = None
     image_size: list[int] | None = None
+    # Text of the whole page, for later steps of the same scan. Never returned.
+    page_regions: list[TextRegion] | None = field(default=None, repr=False, compare=False)
 
     def to_dict(self) -> dict:
         result = {
@@ -268,6 +273,9 @@ def _scan_page_bounded(prep, start, document_type, country, include_evidence, *,
     else:
         with shared_page_reads(prep.image):
             result = _scan_prepared(prep, start)
+    # Coordinates in the evidence belong to the page as sent, so it is not turned then.
+    if not include_evidence and _nothing_recognised(result):
+        result = _scan_turned(prep, start, result) or result
     if result.issuing_country is None:
         if result.document_type in _NON_PASSPORT_EXTRACTORS:
             result.issuing_country = "IN"
@@ -301,6 +309,31 @@ def _scan_page_bounded(prep, start, document_type, country, include_evidence, *,
             result.field_evidence = None
     result.processing_ms = _elapsed_ms(start)
     return result
+
+
+def _nothing_recognised(result) -> bool:
+    """Text was found, but no code line and no passport label."""
+    regions = result.page_regions
+    return bool(result.document_type == "unknown" and regions and not has_mrz_anchor(regions)
+                and classify_passport_page(regions).reasons == ["NO_PASSPORT_HINTS"])
+
+
+def _scan_turned(prep, start, upright) -> DocumentScanResult | None:
+    """Scan the page turned by 90, 270 or 180 degrees, if that shows a passport back."""
+    for turns in quarter_turns(upright.page_regions):
+        if not recovery_allowed():
+            return None
+        image = np.ascontiguousarray(np.rot90(prep.image, turns))
+        original = prep.unenhanced_image
+        with shared_page_reads(image):
+            if classify_passport_page(run_kyc_ocr(image)).page_type != "passport_non_biodata":
+                continue
+            result = _scan_prepared(PreprocessResult(
+                image, [*prep.warnings, f"PAGE_TURNED_{turns * 90}"],
+                None if original is None else np.ascontiguousarray(np.rot90(original, turns))), start)
+        if result.page_type == "passport_non_biodata":
+            return result
+    return None
 
 
 def _scan_prepared(prep, start):
@@ -372,6 +405,8 @@ def _scan_passport(prep, classification, regions, start, *, full_page_regions=No
     structured = _structured(full_page_regions, prep, start)
     if structured is not None:
         return structured
+    if is_sideways(full_page_regions):
+        full_page_regions = turn_boxes_upright(full_page_regions)
     if classification.page_type == "passport_non_biodata":
         back_fields = extract_back_page(full_page_regions)
         has_fields = any(
@@ -525,6 +560,7 @@ def _scan_non_passport(
             unsupported_reason="UNSUPPORTED_DOCUMENT",
             probe_text=[],
             warnings=prep.warnings + doc_cls.reasons,
+            page_regions=full_regions,
         )
 
     attr, extractor_fn = extractor_entry
@@ -676,6 +712,6 @@ def _extract_visual_field(
     if label_region is None:
         return None
     value_region = find_visual_value_near(regions, label_region)
-    if value_region is None:
+    if value_region is None or has_own_label(regions, label_region, value_region):
         return None
     return value_region.text.strip()

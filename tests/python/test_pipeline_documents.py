@@ -74,17 +74,11 @@ def _back_style_voter_id_regions():
 def _passport_back_with_voter_words_in_address():
     return [
         _r("Name of Father", 40, 30, 230, 56),
-        _r("RAMESH KUMAR", 270, 30, 480, 56),
-        _r("Address", 40, 90, 150, 116),
-        _r(
-            "12 ELECTION COMMISSION ROAD NEW DELHI",
-            180,
-            90,
-            690,
-            116,
-        ),
-        _r("File No", 40, 150, 150, 176),
-        _r("SYNTHETIC/FILE/001", 180, 150, 450, 176),
+        _r("RAMESH KUMAR", 40, 60, 250, 86),
+        _r("Address", 40, 100, 150, 126),
+        _r("12 ELECTION COMMISSION ROAD NEW DELHI", 40, 130, 550, 156),
+        _r("File No", 40, 170, 150, 196),
+        _r("SYNTHETIC/FILE/001", 40, 200, 310, 226),
     ]
 
 

@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass
 
 from .ocr_engine import TextRegion
-from .validator import find_label_row_left_edge, find_visual_field, find_visual_value_near
+from .validator import find_label_row_left_edge, find_visual_field, find_visual_value_near, has_own_label
 
 
 
@@ -320,11 +320,15 @@ def extract_back_page(regions: list[TextRegion]) -> BackPageFields:
     def nearby(labels: list[str]) -> str | None:
         label = find_visual_field(regions, labels)
         value = find_visual_value_near(regions, label) if label else None
-        return value.text.strip() if value else None
+        return value.text.strip() if value and not has_own_label(regions, label, value) else None
 
-    fields.father_name = nearby(_FATHER_LABELS)
-    fields.mother_name = nearby(_MOTHER_LABELS)
-    fields.spouse_name = nearby(_SPOUSE_LABELS)
+    def nearby_name(labels: list[str]) -> str | None:
+        text = nearby(labels)
+        return None if re.search(r"[0-9/]", text or "") else text    # an address, or a misread label
+
+    fields.father_name = nearby_name(_FATHER_LABELS)
+    fields.mother_name = nearby_name(_MOTHER_LABELS)
+    fields.spouse_name = nearby_name(_SPOUSE_LABELS)
     fields.file_number = nearby(_FILE_NO_LABELS)
 
 
@@ -361,7 +365,7 @@ def extract_back_page(regions: list[TextRegion]) -> BackPageFields:
 
         if fields.old_passport_number is None:
             val = find_visual_value_near(regions, old_pp_label)
-            if val:
+            if val and not has_own_label(regions, old_pp_label, val):
                 pp_match = re.search(r"[A-Z]\d{7}", val.text.upper())
                 fields.old_passport_number = pp_match.group(0) if pp_match else val.text.strip()
         if fields.old_passport_date_of_issue is None:

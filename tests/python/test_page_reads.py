@@ -64,6 +64,7 @@ def test_multi_language_scan_reads_each_language_once(calls, monkeypatch):
     monkeypatch.setenv('DOCUMENT_OCR_KYC_LANGS', 'en,devanagari')
     monkeypatch.setattr(pipeline, 'preprocess', lambda _: PreprocessResult(page()))
     monkeypatch.setattr(pipeline, '_extract_targeted_regions', lambda _: [])
+    monkeypatch.setattr(pipeline, 'quarter_turns', lambda _: ())
     pipeline.scan(b'synthetic')
     assert calls == [('detect', 'en'), ('recognize', 'en'), ('recognize', 'devanagari')]
 

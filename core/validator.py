@@ -178,6 +178,14 @@ def find_visual_value_near(
     return None
 
 
+def has_own_label(regions: list[TextRegion], label: TextRegion, value: TextRegion) -> bool:
+    """Another label lies between ``label`` and ``value``, so the field of ``label`` is empty."""
+    left = min(p[0] for p in value.bbox)
+    return any(region is not label and region is not value and _looks_like_field_label(region.text)
+               and _left_edge(label)[1] - 10 <= _left_edge(region)[0] < _left_edge(value)[0]
+               and abs(min(p[0] for p in region.bbox) - left) < 200 for region in regions)
+
+
 def find_visual_value_right(
     regions: list[TextRegion],
     label_region: TextRegion,

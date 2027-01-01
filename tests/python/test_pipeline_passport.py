@@ -322,3 +322,11 @@ def test_paths_are_preprocessed_from_detected_bytes(monkeypatch, tmp_path, opera
     monkeypatch.setattr(pipeline, 'preprocess', prepare)
     monkeypatch.setattr(pipeline, '_scan_page', lambda *_: None)
     operation(path)
+
+
+def test_unread_birthplace_is_not_filled_with_the_place_of_issue(prepare):
+    regions = [region('Place of Birth', 300), region('Place of Issue', 335), region('MUMBAI', 365),
+               region('Date of Issue', 400), region('15/04/2002', 430), *mrz_regions()]
+    prepare(mrz_regions(), regions)
+    fields = pipeline.scan(b'synthetic').fields
+    assert (fields.place_of_birth, fields.issue_date) == (None, '15/04/2002')
