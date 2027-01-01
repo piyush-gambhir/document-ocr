@@ -45,8 +45,10 @@ def prepare(monkeypatch):
 
 @pytest.mark.parametrize('printed, kept', [
     ('15/04/2002', True), ('15/042002', True), ('15 Apr 2002', True), ('15 MAI/MAY 2002', True), ('2002-04-15', True),
-    ('15 AOÛT 2002', True), ('15 DÉC 2002', True), ('15 FÉV 2002', True),
+    ('15 AOÛT 2002', True), ('15 DÉC 2002', True), ('15 FÉV 2002', True), ('12 MAI 2002', True), ('7 JAN 2002', True),
+    ('15 APR /AVR 02', True), ('14 JAN /JAN 99', True), ('05 4/APR 2002', True),     # United Kingdom, Canada, South Korea
     ('F', False), ('ISSUED 15/04/2002', False), ('15/04', False), ('5/04/2002', False), ('4/2002', False), ('31/04/2002', False), ('15/04/02', False),
+    ('15 APR', False), ('APR 2002', False), ('31 APR 02', False), ('15 APR 12', False),
     ('12/08/1974', False),     # the day of birth
     ('15/04/2012', False),     # the day of expiry
 ])
@@ -374,7 +376,7 @@ def test_paths_are_preprocessed_from_detected_bytes(monkeypatch, tmp_path, opera
         assert data == b'snapshot'
         return PreprocessResult(np.zeros((8, 8, 3)))
     monkeypatch.setattr(pipeline, 'preprocess', prepare)
-    monkeypatch.setattr(pipeline, '_scan_page', lambda *_: None)
+    monkeypatch.setattr(pipeline, '_scan_page', Mock())
     operation(path)
 
 
@@ -384,3 +386,18 @@ def test_unread_birthplace_is_not_filled_with_the_place_of_issue(prepare):
     prepare(mrz_regions(), regions)
     fields = pipeline.scan(b'synthetic').fields
     assert (fields.place_of_birth, fields.issue_date) == (None, '15/04/2002')
+
+
+@pytest.mark.parametrize('second_line', ['Date de délivrance', 'Date de delivrance'])
+def test_label_printed_in_two_languages_keeps_its_value(prepare, second_line):
+    prepare(mrz_regions(), [region('Date of issue', 300), region(second_line, 335), region('15.04.2002', 365),
+                            region('Place of birth', 400), region('Lieu de naissance', 435), region('MALMO', 465),
+                            *mrz_regions()])
+    fields = pipeline.scan(b'synthetic').fields
+    assert (fields.issue_date, fields.place_of_birth) == ('15.04.2002', 'MALMO')
+
+
+@pytest.mark.parametrize('options', [{}, {'include_evidence': True}])
+def test_page_text_does_not_leave_the_scan(prepare, options):
+    prepare(mrz_regions(), mrz_regions())
+    assert pipeline.scan(b'synthetic', **options).page_regions is None

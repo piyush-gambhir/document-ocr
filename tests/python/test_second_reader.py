@@ -246,6 +246,12 @@ def test_it_fills_in_a_front_without_a_code_line(scan):
     result = scan(page('SHARMA', 'ANITA'), Reader(LINE, NUMBERS))
     assert names(result) == ('success', 'SHARMA', 'ANITA')
     assert (result.document_type, result.mrz_valid, result.mrz_raw) == ('passport', True, (LINE, NUMBERS))
+    assert 'MRZ_NOT_DETECTED' not in result.warnings
+
+
+def test_it_warns_when_the_page_prints_another_date(scan):
+    result = scan(page('SHARMA', 'ANITA', others=[('Date of Birth', '03/11/1971')]), Reader(LINE, NUMBERS))
+    assert (result.status, 'DOB_MISMATCH' in result.warnings) == ('success', True)
 
 
 @pytest.mark.parametrize('regions, lines', [
@@ -257,6 +263,7 @@ def test_it_fills_in_a_front_without_a_code_line(scan):
     (page('NAIR', 'ANITA', others=[('Visa', 'IDN')]), (name_line('NAIR', 'ANITA', 'IDN'), NUMBERS)),
     (page('SHARMA', 'ANITA'), (LINE, number_line(born='901332'))),                     # valid check digit, no such day
     (page('SHARMA', 'ANITA'), (name_line('SHARMA', ''), NUMBERS)),                     # the given names are lost
+    (page('SHARMA', 'ANITA', number='M7654321'), (LINE, NUMBERS)),                     # the page prints another number
 ])
 def test_alone_it_needs_the_page_and_valid_checks(scan, regions, lines):
     assert scan(regions, Reader(*lines)).status != 'success'

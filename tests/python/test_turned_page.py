@@ -8,6 +8,7 @@ import pytest
 
 import core.pipeline as pipeline
 from core import second_reader
+from core.document_bundle import scan_document
 from core.preprocessor import PreprocessResult
 from core.turned_page import is_sideways, quarter_turns, turn_boxes_upright
 from passport_pages import name_line, number_line, page, text
@@ -119,6 +120,15 @@ def test_other_pages_keep_their_result(scan):
 def test_no_extra_read_when_the_page_was_read_or_is_empty(scan, readings):
     _, read = scan(readings)
     assert {int(call.args[0][0, 0, 0]) for call in read.call_args_list} == {1}
+
+
+@pytest.mark.parametrize('evidence, status', [(False, 'success'), (True, 'failure')])
+def test_grouped_scan_turns_a_page_unless_its_evidence_was_asked_for(scan, evidence, status):
+    scan({0: UNREADABLE, 2: BACK})
+    grouped = scan_document([b'synthetic'], include_evidence=evidence)
+    assert (grouped['status'], grouped['documentFields'].get('fatherName', grouped['documentFields'].get('father_name'))) == (
+        status, None if evidence else 'RAMESH SHARMA')
+    assert ('fieldEvidence' in grouped['results'][0]) is evidence
 
 
 def test_evidence_keeps_the_page_as_sent(scan):

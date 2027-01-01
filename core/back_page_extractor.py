@@ -18,6 +18,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from rapidfuzz.distance import Levenshtein
+
 from .ocr_engine import TextRegion
 from .validator import find_label_row_left_edge, find_visual_field, find_visual_value_near, has_own_label
 
@@ -105,6 +107,20 @@ _OLD_PASSPORT_DOI_LABELS = [
 _OLD_PASSPORT_POI_LABELS = [
     "PLACE OF ISSUE",
 ]
+
+# The end of "Old Passport No. with Date and Place of Issue" when it is printed on a second line.
+_OLD_PASSPORT_LABEL_END = ["AND PLACE OF ISSUE"]
+
+_WHOLE_LABELS = [re.sub(r"[^A-Z]", "", label) for label in (
+    "NAME OF FATHER", "LEGAL GUARDIAN", "NAME OF MOTHER", "NAME OF SPOUSE", "ADDRESS", "FILE NO",
+    "OLD PASSPORT NO", "DATE OF ISSUE", "PLACE OF ISSUE")]
+
+
+def _is_label_piece(text: str) -> bool:
+    """A label that was cut off or misread by one letter: ``Addr``, ``Fie No``."""
+    letters = re.sub(r"[^A-Z]", "", text.upper())
+    return len(letters) >= 4 and any(
+        label.startswith(letters) or Levenshtein.distance(label, letters) == 1 for label in _WHOLE_LABELS)
 
 
 
@@ -320,11 +336,12 @@ def extract_back_page(regions: list[TextRegion]) -> BackPageFields:
     def nearby(labels: list[str]) -> str | None:
         label = find_visual_field(regions, labels)
         value = find_visual_value_near(regions, label) if label else None
-        return value.text.strip() if value and not has_own_label(regions, label, value) else None
+        return value.text.strip() if value and not has_own_label(regions, label, value, labels) else None
 
     def nearby_name(labels: list[str]) -> str | None:
         text = nearby(labels)
-        return None if re.search(r"[0-9/]", text or "") else text    # an address, or a misread label
+        # An address, or a misread label.
+        return None if text is None or re.search(r"[0-9/]", text) or _is_label_piece(text) else text
 
     fields.father_name = nearby_name(_FATHER_LABELS)
     fields.mother_name = nearby_name(_MOTHER_LABELS)
@@ -365,7 +382,7 @@ def extract_back_page(regions: list[TextRegion]) -> BackPageFields:
 
         if fields.old_passport_number is None:
             val = find_visual_value_near(regions, old_pp_label)
-            if val and not has_own_label(regions, old_pp_label, val):
+            if val and not has_own_label(regions, old_pp_label, val, _OLD_PASSPORT_LABELS + _OLD_PASSPORT_LABEL_END):
                 pp_match = re.search(r"[A-Z]\d{7}", val.text.upper())
                 fields.old_passport_number = pp_match.group(0) if pp_match else val.text.strip()
         if fields.old_passport_date_of_issue is None:
@@ -386,6 +403,8 @@ def extract_back_page(regions: list[TextRegion]) -> BackPageFields:
                     val = find_visual_value_near(regions, old_poi_label)
                     if val:
                         fields.old_passport_place_of_issue = val.text.strip()
+    if fields.old_passport_place_of_issue and _is_label_piece(fields.old_passport_place_of_issue):
+        fields.old_passport_place_of_issue = None
 
     return fields
 

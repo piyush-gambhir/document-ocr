@@ -178,10 +178,22 @@ def find_visual_value_near(
     return None
 
 
-def has_own_label(regions: list[TextRegion], label: TextRegion, value: TextRegion) -> bool:
-    """Another label lies between ``label`` and ``value``, so the field of ``label`` is empty."""
+def names_field(text: str, labels: list[str]) -> bool:
+    """``text`` contains one of ``labels``."""
+    padded = f" {_normalise_label_text(text)} "
+    return any(f" {_normalise_label_text(label)} " in padded for label in labels)
+
+
+def has_own_label(
+    regions: list[TextRegion], label: TextRegion, value: TextRegion, same_field: list[str],
+) -> bool:
+    """Another label lies between ``label`` and ``value``, so the field of ``label`` is empty.
+
+    ``same_field`` names the texts that only continue ``label``, such as its translation on a second line.
+    """
     left = min(p[0] for p in value.bbox)
     return any(region is not label and region is not value and _looks_like_field_label(region.text)
+               and not names_field(region.text, same_field)
                and _left_edge(label)[1] - 10 <= _left_edge(region)[0] < _left_edge(value)[0]
                and abs(min(p[0] for p in region.bbox) - left) < 200 for region in regions)
 
@@ -263,16 +275,32 @@ def _parse_date_flexible(text: str) -> date | None:
     return None
 
 
+# Months as French, Spanish, Portuguese and German passports print them, where English differs.
+_MONTHS = {"FEV": "FEB", "AVR": "APR", "MAI": "MAY", "AOU": "AUG", "ENE": "JAN", "ABR": "APR",
+           "AGO": "AUG", "DIC": "DEC", "OKT": "OCT", "DEZ": "DEC"}
+
+
 def full_date(text: str) -> date | None:
-    """A printed date with day, month and four-digit year. None when a part is missing: 3/2024, 1/07/2025."""
+    """A printed date with day, month and year. None when a part is missing: 3/2024, 1/07/2025, 15/04/20.
+
+    In numbers alone a cut-off 2021 looks like the year 20, so they need every digit. A month in
+    letters shows which part is which: 13 APR /AVR 20 (United Kingdom) and 7 JAN 2019 are complete.
+    """
     text = "".join(c for c in unicodedata.normalize("NFKD", text.upper()) if not unicodedata.combining(c))
     if year_first := re.fullmatch(r"\W*(\d{4})\W+(\d\d)\W+(\d\d)\W*", text):
         text = " ".join(reversed(year_first.groups()))
-    parts = re.fullmatch(r"\W*(\d\d)\W*(\d\d|[A-Z]{3,}(?:\W+[A-Z]{3,})?)\W*(\d{4})\W*", text)
-    for month in re.findall(r"\d+|[A-Z]+", parts[2]) if parts else ():    # JUN/JUIN: one of them is English
-        month = {"FEV": "FEB", "AOU": "AUG"}.get(month[:3], month[:3])
+    parts = (re.fullmatch(r"\W*(\d\d)\W*(\d\d)\W*(\d{4})\W*", text)
+             # The month can stand there as a number as well: 05 4/APR 2012.
+             or re.fullmatch(r"\W*(\d\d?)(?:\W+\d\d?)?\W*([A-Z]{3,}(?:\W+[A-Z]{3,})?)\W*(\d{4}|\d\d)\W*", text))
+    if parts is None:
+        return None
+    year = int(parts[3])
+    if len(parts[3]) == 2:
+        year += 2000 if 2000 + year <= date.today().year else 1900
+    for month in re.findall(r"\d+|[A-Z]+", parts[2]):    # JUN/JUIN: one of them is English
+        month = _MONTHS.get(month[:3], month[:3])
         try:
-            return datetime.strptime(f"{parts[1]} {month} {parts[3]}", "%d %m %Y" if month.isdigit() else "%d %b %Y").date()
+            return datetime.strptime(f"{parts[1]} {month} {year}", "%d %m %Y" if month.isdigit() else "%d %b %Y").date()
         except ValueError:
             continue
     return None

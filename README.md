@@ -58,7 +58,8 @@ curl -s -F image=@docs/images/specimen-passport.png http://localhost:8000/scan \
 Identity fields come from the MRZ, whose check digits passed. `issueDate` and
 `placeOfBirth` are read from the printed labels and returned as printed.
 `issueDate` stays empty unless it is a complete date after the birth date, before the
-expiry date and not in the future. The `/review` page shows each value next to the
+expiry date and not in the future; a two-digit year counts when the month is in letters
+(`13 APR /AVR 20`). The `/review` page shows each value next to the
 OCR or MRZ region it came from:
 
 <img src="docs/images/review-ui.png" alt="Review page with the specimen loaded and the surname field highlighted on the image and in the MRZ" width="720">

@@ -135,8 +135,14 @@ def _number_supported(first, second, regions) -> bool:
         return True
     if first and first.passport_number.value != number:
         return False
+    if first is None and any(_shape(token) == _shape(number) for token in printed):
+        return False    # Nothing but this line has the number, and the page prints another one.
     # The check digit holds. Some letters and digits share one (S and 8), so the page may not say otherwise.
     return not any(len(token) == len(number) and Levenshtein.distance(token, number) == 1 for token in printed)
+
+
+def _shape(number: str) -> str:
+    return re.sub("[A-Z]", "A", re.sub("[0-9]", "9", number))
 
 
 def _names_supported(first, second, regions) -> bool:

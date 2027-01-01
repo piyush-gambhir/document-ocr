@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 
 from .document_input import MAX_PAGES, input_bytes, pdf_pages
+from .evidence import document_fields
 from .document_registry import validate_document_hint
 from .pipeline import scan, _scan_page, DocumentScanResult
 from .preprocessor import PreprocessResult, ImageQualityError
@@ -27,6 +28,7 @@ def scan_document(images, **options) -> dict:
     if not 1 <= len(images) <= MAX_PAGES:
         raise ValueError('INVALID_BATCH_SIZE')
     document_type, country = validate_document_hint(options.get('document_type'), options.get('country'))
+    keep_evidence = options.get('include_evidence', False)
     results = []
     for data in images:
         data = input_bytes(data)
@@ -36,16 +38,29 @@ def scan_document(images, **options) -> dict:
                 if len(results) + len(pages) > MAX_PAGES:
                     raise ValueError('TOO_MANY_PAGES')
                 for page in pages:
-                    result = _scan_page(PreprocessResult(page.image), time.monotonic(), document_type,
-                                        country, True, native=page.regions)
-                    results.append(result.to_dict())
+                    results.append(_scan_with_evidence(keep_evidence, lambda evidence: _scan_page(
+                        PreprocessResult(page.image), time.monotonic(), document_type, country, evidence,
+                        native=page.regions)).to_dict())
             except ImageQualityError as exc:
                 results.append(DocumentScanResult('failure', 'unknown', 'unknown', 0, errors=[str(exc)]).to_dict())
         else:
-            results.append(scan(data, document_type=document_type, country=country, include_evidence=True).to_dict())
+            results.append(_scan_with_evidence(keep_evidence, lambda evidence: scan(
+                data, document_type=document_type, country=country, include_evidence=evidence)).to_dict())
         if len(results) > MAX_PAGES:
             raise ValueError('TOO_MANY_PAGES')
-    return reconcile_pages(results, include_evidence=options.get('include_evidence', False))
+    return reconcile_pages(results, include_evidence=keep_evidence)
+
+
+def _scan_with_evidence(keep_evidence, scan_once) -> DocumentScanResult:
+    """Turned and blurry pages are only read without evidence, so try that when nobody asked for it."""
+    result = scan_once(True)
+    if keep_evidence or result.status == 'success' or result.document_type != 'unknown':
+        return result
+    plain = scan_once(False)
+    if plain.status != 'success':
+        return result
+    plain.document_fields = document_fields(plain)
+    return plain
 
 
 def reconcile_pages(results: list[dict], *, include_evidence: bool = True) -> dict:

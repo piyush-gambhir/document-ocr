@@ -43,7 +43,7 @@ from .barcodes import decode_barcodes
 from .document_input import input_bytes, pdf_pages
 from .evidence import camel as _snake_to_camel, document_fields as collect_fields, field_evidence as collect_evidence
 from .turned_page import is_sideways, quarter_turns, turn_boxes_upright
-from .validator import full_date, validate, find_visual_field, find_visual_value_near, has_own_label
+from .validator import full_date, validate, find_visual_field, find_visual_value_near, has_own_label, names_field
 from .voter_id_extractor import VoterIdFields, extract_voter_id
 
 TARGETED_CROP_TOP_RATIO = 0.45
@@ -99,7 +99,7 @@ class DocumentScanResult:
     field_evidence: dict | None = None
     checks: dict | None = None
     image_size: list[int] | None = None
-    # Text of the whole page, for later steps of the same scan. Never returned.
+    # Text of the whole page, for later steps of the same scan. Removed before the result is returned.
     page_regions: list[TextRegion] | None = field(default=None, repr=False, compare=False)
 
     def to_dict(self) -> dict:
@@ -158,7 +158,8 @@ def scan(
             page = pdf_pages(data, first_only=True)[0]
             warnings = ["PDF_ADDITIONAL_PAGES_IGNORED"] if page.total > 1 else []
             prep = PreprocessResult(page.image, warnings)
-            return _scan_page(prep, start, document_type, country, include_evidence, native=page.regions)
+            return _without_page_text(
+                _scan_page(prep, start, document_type, country, include_evidence, native=page.regions))
         try:
             prep = preprocess(data)
         except ImageQualityError as exc:
@@ -167,12 +168,17 @@ def scan(
             if not _admit_valid_code_line(prep):
                 if include_evidence:    # its coordinates belong to preview_image(), which refuses this page
                     raise
-                return _scan_blurry(prep, exc, start, document_type, country)
+                return _without_page_text(_scan_blurry(prep, exc, start, document_type, country))
     except ImageQualityError as exc:
         return DocumentScanResult("failure", "unknown", "unknown", 0.0,
                                   errors=[str(exc)], processing_ms=_elapsed_ms(start))
     prep.load_original = lambda: _load_image(data)
-    return _scan_page(prep, start, document_type, country, include_evidence)
+    return _without_page_text(_scan_page(prep, start, document_type, country, include_evidence))
+
+
+def _without_page_text(result: DocumentScanResult) -> DocumentScanResult:
+    result.page_regions = None
+    return result
 
 
 def _prepare_image(image_input) -> PreprocessResult:
@@ -407,6 +413,9 @@ def _check_with_second_reader(result: DocumentScanResult, prep) -> None:
     result.mrz_raw, result.mrz_valid = mrz.raw_lines, True
     result.errors, result.unsupported_reason, result.low_confidence = [], None, False
     result.confidence = max(result.confidence, round(confidence, 3))
+    found = validate(mrz, result.page_regions).warnings
+    result.warnings = [warning for warning in result.warnings if warning != "MRZ_NOT_DETECTED"]
+    result.warnings += [warning for warning in found if warning not in result.warnings]
     result.warnings.append(SECOND_READER_CONFIRMED)
 
 
@@ -802,7 +811,7 @@ def _build_fields(
 
     fields.issue_date = _extract_visual_field(
         regions,
-        ["DATE OF ISSUE", "ISSUE DATE", "ISSUED", "DÉLIVRANCE"],
+        ["DATE OF ISSUE", "ISSUE DATE", "ISSUED", "DÉLIVRANCE", "DELIVRANCE"],
     )
     issued = full_date(fields.issue_date or "")
     if (issued is None or issued > date.today()
@@ -822,7 +831,9 @@ def _extract_visual_field(
     label_region = find_visual_field(regions, labels)
     if label_region is None:
         return None
-    value_region = find_visual_value_near(regions, label_region)
-    if value_region is None or has_own_label(regions, label_region, value_region):
+    # The same label in a second language, on a line of its own, is no value.
+    others = [region for region in regions if region is label_region or not names_field(region.text, labels)]
+    value_region = find_visual_value_near(others, label_region)
+    if value_region is None or has_own_label(regions, label_region, value_region, labels):
         return None
     return value_region.text.strip()

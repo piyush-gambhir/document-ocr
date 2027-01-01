@@ -86,6 +86,8 @@ and a separate correction list; CSV includes original and corrected values and
 escapes spreadsheet formulas. The token and corrections remain in tab memory.
 
 `POST /preview` returns the normalized first-page PNG used by evidence geometry.
+Both routes refuse a page that is too blurry, also a passport back that `/scan` can
+still read: what cannot be read for certain cannot be redacted for certain.
 `POST /redact` takes `image` and a JSON `boxes` form field containing selected
 four-point polygons **in that normalized coordinate plane**, not the original
 camera image. It burns black rectangles into a metadata-free PNG. It removes the

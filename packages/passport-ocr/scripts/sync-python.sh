@@ -12,7 +12,7 @@ cp -r "$REPO_ROOT/core" "$PACKAGE_DIR/python/core"
 find "$PACKAGE_DIR/python" -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 
 
-cp "$REPO_ROOT/requirements.lock" "$PACKAGE_DIR/python/requirements.lock"
+cp "$REPO_ROOT/requirements.lock" "$REPO_ROOT/requirements-second-reader.txt" "$PACKAGE_DIR/python/"
 
 
 cp "$REPO_ROOT/deploy/docker/server.py" "$PACKAGE_DIR/python/server.py"

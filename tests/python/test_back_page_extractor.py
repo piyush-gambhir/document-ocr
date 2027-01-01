@@ -130,8 +130,8 @@ def test_empty_field_does_not_take_the_value_of_the_next_label():
     assert (fields.mother_name, fields.spouse_name) == (None, 'RAVI SHARMA')
 
 
-@pytest.mark.parametrize('misread', ['m/Addres', '12 MADE UP LANE'])
-def test_text_with_a_digit_or_a_slash_is_no_name(misread):
+@pytest.mark.parametrize('misread', ['m/Addres', '12 MADE UP LANE', 'Addr', 'Addre', 'Adress', 'Fie No', 'Name of Spou'])
+def test_misread_label_or_address_is_no_name(misread):
     regions = [_r('Name of Spouse', 40, 165, 300, 189), _r(misread, 40, 200, 300, 224)]
     assert extract_back_page(regions).spouse_name is None
 
@@ -141,3 +141,15 @@ def test_file_number_is_not_taken_for_the_old_passport_number():
                _r('File No.', 40, 140, 200, 164), _r('MH2990216026156', 40, 170, 300, 194)]
     fields = extract_back_page(regions)
     assert (fields.old_passport_number, fields.file_number) == (None, 'MH2990216026156')
+
+
+def test_old_passport_label_on_two_lines_keeps_its_number():
+    regions = [_r('Old Passport No. with Date', 40, 100, 400, 124), _r('and Place of Issue', 40, 128, 300, 152),
+               _r('K7654321', 40, 158, 200, 182)]
+    assert extract_back_page(regions).old_passport_number == 'K7654321'
+
+
+@pytest.mark.parametrize('name', ['ADDYA DAS', 'NAMITA RAO', 'DATTA', 'FILIP', 'LEGHARI'])
+def test_short_names_are_no_labels(name):
+    regions = [_r('Name of Spouse', 40, 165, 300, 189), _r(name, 40, 200, 300, 224)]
+    assert extract_back_page(regions).spouse_name == name

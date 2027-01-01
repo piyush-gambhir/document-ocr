@@ -1,6 +1,7 @@
 # Cloud Build receives only OCR source and its container build definition.
 **
 !requirements.lock
+!requirements-second-reader.txt
 !.dockerignore
 !core/
 !core/**/*.py
