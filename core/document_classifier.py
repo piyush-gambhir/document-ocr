@@ -14,7 +14,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .ocr_engine import TextRegion
-from .page_classifier import _has_mrz_like_lines, _normalise_text
+from .page_classifier import (
+    _NON_BIODATA_HINTS,
+    _count_matches,
+    _has_mrz_like_lines,
+    _normalise_text,
+)
 from .validators import (
     extract_aadhaar_number,
     is_valid_aadhaar,
@@ -57,6 +62,8 @@ _NREGA_RURAL_CONTEXT = [
 _NPR_TITLE_KEYWORDS = ["NATIONAL POPULATION REGISTER"]
 _NPR_ISSUER_KEYWORDS = ["REGISTRAR GENERAL", "CENSUS COMMISSIONER"]
 _PASSPORT_KEYWORDS = ["PASSPORT", "REPUBLIC OF INDIA PASSPORT"]
+# Driving licences can print one or two of these labels (father's name, address).
+_MIN_PASSPORT_BACK_LABELS = 3
 
 
 @dataclass
@@ -127,6 +134,7 @@ def classify_document(regions: list[TextRegion]) -> DocumentClassification:
     )
     npr_issuer_kw = _count_keyword_matches(normalised_regions, _NPR_ISSUER_KEYWORDS)
     passport_kw = _count_keyword_matches(normalised_regions, _PASSPORT_KEYWORDS)
+    passport_back_labels = _count_matches(normalised_regions, _NON_BIODATA_HINTS)
 
     nrega_hindi_titles = (
         "राष्ट्रीय ग्रामीण रोजगार गारंटी",
@@ -216,6 +224,11 @@ def classify_document(regions: list[TextRegion]) -> DocumentClassification:
         add("passport", 2 * passport_kw, f"PASSPORT_KEYWORDS_{passport_kw}")
     if has_mrz:
         add("passport", 4, "MRZ_DETECTED")
+    # A passport file number has the shape of a driving licence number. The labels
+    # outweigh that format (3), but not a format and a licence title (5). Without
+    # such a number they prove nothing: forms and birth certificates print them too.
+    if has_dl and passport_back_labels >= _MIN_PASSPORT_BACK_LABELS:
+        add("passport", 4, f"PASSPORT_BACK_LABELS_{passport_back_labels}")
 
     if not scores:
         return DocumentClassification("unknown", 0.2, ["NO_DOCUMENT_HINTS"], probe_text)

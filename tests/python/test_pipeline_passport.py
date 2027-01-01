@@ -162,6 +162,25 @@ def test_back_page_skips_passport_recovery(prepare, monkeypatch):
     assert calls == ['full']
 
 
+@pytest.mark.parametrize('file_number', ['ZZ1234567890123', 'ZZ 1234 5678 90123'])
+def test_back_page_with_labels_above_the_crop_is_read_despite_its_file_number(prepare, file_number):
+    back = [region('Name of Father / Legal Guardian', 50), region('RAM KUMAR', 80),
+            region('Name of Mother', 110), region('SITA KUMAR', 140),
+            region('Address', 170), region('12 MG ROAD DELHI', 200),
+            region('PIN:110001,DELHI,INDIA', 230),
+            region('File No.', 260), region(file_number, 290)]
+    prepare([], back)
+    result = pipeline.scan(b'synthetic')
+    assert result.status == 'success'
+    assert result.document_type == 'passport'
+    assert result.page_type == 'passport_non_biodata'
+    assert result.driving_licence_fields is None
+    assert result.back_page_fields.father_name == 'RAM KUMAR'
+    assert result.back_page_fields.mother_name == 'SITA KUMAR'
+    assert result.back_page_fields.pincode == '110001'
+    assert result.back_page_fields.file_number == file_number
+
+
 def test_valid_probe_mrz_skips_recovery_of_the_full_page(prepare, monkeypatch):
     prepare(mrz_regions(), [region('Date of Issue', 40), region('15/04/2002', 75)])
     recover = _no_recovery(monkeypatch)
