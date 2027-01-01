@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.4 (2027-01-02)
+
+- Replace the example values in code comments, docstrings and tests with made-up
+  ones. Code and results are the same as 3.1.3.
+
 ## 3.1.2 (2026-10-06)
 
 - A photo rejected as `IMAGE_TOO_BLURRY` is scanned anyway when its bottom-page
