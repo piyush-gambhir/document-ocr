@@ -405,14 +405,12 @@ def _check_with_second_reader(result: DocumentScanResult, prep) -> None:
     mrz, confidence = reading
     first = second_reader.parse_lines(result.mrz_raw) if result.mrz_valid and result.mrz_raw else None
     if mrz is None:
-        if first and result.status == "success" and not second_reader.names_are_printed(first, result.page_regions):
-            result.status = "failure"
-            result.errors.append("NAME_NOT_CONFIRMED")
+        if first and not second_reader.names_are_printed(first, result.page_regions):
+            _hold(result, "NAME_NOT_CONFIRMED")
         return
     if not second_reader.is_supported(first, mrz, result.page_regions):
-        if result.status == "success":
-            result.status = "failure"
-            result.errors.append("SECOND_READER_DISAGREES")
+        if first:
+            _hold(result, "SECOND_READER_DISAGREES")
         return
     result.fields = _build_fields(mrz, result.page_regions)
     if READABLE_DESPITE_BLUR in result.warnings:
@@ -429,6 +427,12 @@ def _check_with_second_reader(result: DocumentScanResult, prep) -> None:
     result.warnings = [warning for warning in result.warnings if warning != "MRZ_NOT_DETECTED"]
     result.warnings += [warning for warning in found if warning not in result.warnings]
     result.warnings.append(SECOND_READER_CONFIRMED)
+
+
+def _hold(result: DocumentScanResult, error: str) -> None:
+    """A person has to look. Callers may use low confidence values, so these are not offered as such."""
+    result.status, result.low_confidence = "failure", False
+    result.errors.append(error)
 
 
 def _nothing_recognised(result) -> bool:

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.0 (2027-01-02)
 
 - Read more Indian passport backs: with at least three readable labels, a file number no
   longer makes a back look like a driving licence. Backs that are upside down or sideways
@@ -16,7 +16,10 @@
   `IMPLAUSIBLE_PASSPORT_NUMBER`. Allowed are `K1234567` and, on e-passports, `KA123456`.
 - Optional second reader for passport code lines, off by default. Names have no check
   digit, and a surname that differs on the page only gives a warning. With the second
-  reader a name that nothing confirms fails the scan. See HOSTING.md.
+  reader a name that nothing confirms fails the scan, and `lowConfidence` is then false,
+  so that no caller uses it. See HOSTING.md.
+- Faster scans than 3.1.4: fewer repeated reads, threads that fit the CPU quota, PDF text
+  read in bulk, and modules compiled when the image is built.
 
 ## 3.1.4 (2027-01-02)
 

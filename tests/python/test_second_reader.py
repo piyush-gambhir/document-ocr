@@ -115,6 +115,14 @@ def test_disagreement_is_held_for_a_person(scan, regions, first, second):
     assert (result.status, result.errors) == ('failure', ['SECOND_READER_DISAGREES'])
 
 
+@pytest.mark.parametrize('enabled', [False, True])
+def test_disputed_name_is_not_offered_as_low_confidence(scan, enabled):
+    unsure = page('GUPTA', None, others=[('Date of Birth', '01/01/1901'), ('Date of Expiry', '01/01/1901')], lines=(LINE, NUMBERS))
+    regions = [replace(region, confidence=0.5) for region in unsure]
+    result = scan(regions, Reader(name_line('SHARMA', 'AMITA'), NUMBERS), enabled=enabled)
+    assert (result.status, result.low_confidence, 'SECOND_READER_DISAGREES' in result.errors) == ('failure', not enabled, enabled)
+
+
 @pytest.mark.parametrize('second', [
     (LINE, number_line(born='900522')), (LINE, number_line(expiry='310412')), (LINE, number_line(sex='M')),
     (LINE, number_line('K7654321')), (name_line('SHARMA', 'ANITA', 'GBR'), number_line(nationality='GBR')),
