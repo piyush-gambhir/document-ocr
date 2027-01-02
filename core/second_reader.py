@@ -135,18 +135,22 @@ def _number_supported(first, second, regions) -> bool:
         return True
     if first and first.passport_number.value != number:
         return False
-    if first is None and any(_shape(token) == _shape(number) for token in printed):
+    if first is None and any(_could_be(token, number) for token in printed):
         return False    # Nothing but this line has the number, and the page prints another one.
     # The check digit holds. Some letters and digits share one (S and 8), so the page may not say otherwise.
     return not any(len(token) == len(number) and Levenshtein.distance(token, number) == 1 for token in printed)
 
 
-def _shape(number: str) -> str:
-    return re.sub("[A-Z]", "A", re.sub("[0-9]", "9", number))
+def _could_be(token: str, number: str) -> bool:
+    """``token`` can be a passport number of the kind of ``number``: KA234561 and K4234567, but not a date."""
+    return (len(token) == len(number) and token[0].isalpha() == number[0].isalpha()
+            and sum(letter.isdigit() for letter in token) > len(token) / 2)
 
 
 def _names_supported(first, second, regions) -> bool:
     surname, given = second.surname.value or "", second.given_names.value or ""
+    if not (surname or given):
+        return False
     noisy = "MRZ_NAME_PADDING_NOISE" in second.errors
     # The line ends at 44 characters, so the end of a long name can be missing.
     cut_off = not noisy and not second.raw_lines[0].endswith("<")

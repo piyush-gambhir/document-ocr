@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-- Read more Indian passport backs: a file number no longer makes a back look like a
-  driving licence, backs that are upside down or sideways are turned and read once more,
-  and blurry backs are read when at least three labels are clear. A value read with less
-  than 0.7 confidence on a blurry page is left empty. With `include_evidence`, and in
-  `/preview` and `/redact`, pages are not turned and blurry backs are still refused.
+- Read more Indian passport backs: with at least three readable labels, a file number no
+  longer makes a back look like a driving licence. Backs that are upside down or sideways
+  are turned and read once more, and blurry backs are read when at least three labels are
+  clear. A value read with less than 0.7 confidence on a blurry page is left empty. With
+  `include_evidence`, and in `/preview` and `/redact`, pages are not turned and blurry
+  backs are still refused.
 - A noisy photo that makes the barcode decoder fail no longer fails the scan.
 - Match printed values to labels on tilted pages, and do not give an empty field the value
   of the next one.
@@ -14,12 +15,14 @@
 - Passports from India whose number has an impossible shape fail with
   `IMPLAUSIBLE_PASSPORT_NUMBER`. Allowed are `K1234567` and, on e-passports, `KA123456`.
 - Optional second reader for passport code lines, off by default. Names have no check
-  digit, so it is the only check that notices a misread one. See HOSTING.md.
+  digit, and a surname that differs on the page only gives a warning. With the second
+  reader a name that nothing confirms fails the scan. See HOSTING.md.
 
 ## 3.1.4 (2027-01-02)
 
 - Replace the example values in code comments, docstrings and tests with made-up
-  ones. Code and results are the same as 3.1.3.
+  ones. Released from the code of 3.1.3, without the changes that were on main by then,
+  so results are the same as in 3.1.3.
 
 ## 3.1.2 (2026-10-06)
 

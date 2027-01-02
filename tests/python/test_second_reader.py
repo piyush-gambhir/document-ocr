@@ -264,6 +264,8 @@ def test_it_warns_when_the_page_prints_another_date(scan):
     (page('SHARMA', 'ANITA'), (LINE, number_line(born='901332'))),                     # valid check digit, no such day
     (page('SHARMA', 'ANITA'), (name_line('SHARMA', ''), NUMBERS)),                     # the given names are lost
     (page('SHARMA', 'ANITA', number='M7654321'), (LINE, NUMBERS)),                     # the page prints another number
+    (page('SHARMA', 'ANITA', number='KA234561'), (LINE, number_line('K4234567'))),     # two letters misread, both check digits hold
+    (page(None, None), (name_line('', ''), NUMBERS)),                                  # no name at all
 ])
 def test_alone_it_needs_the_page_and_valid_checks(scan, regions, lines):
     assert scan(regions, Reader(*lines)).status != 'success'
