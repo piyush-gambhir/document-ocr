@@ -1,6 +1,7 @@
 # Directory exceptions are followed by child exclusions for legacy Docker too.
 **
 !requirements.lock
+!requirements-second-reader.txt
 !core/
 core/**
 !core/*.py

@@ -23,7 +23,7 @@ mkdirSync(destination, { recursive: true })
 for (const name of ['core', 'deploy', 'infra']) {
   if (existsSync(join(repo, name))) cpSync(join(repo, name), join(destination, name), { recursive: true, filter: allowed })
 }
-for (const name of ['pyproject.toml', 'requirements.lock', 'README.md', 'HOSTING.md', 'FEATURES.md', 'LICENSE', '.gcloudignore']) {
+for (const name of ['pyproject.toml', 'requirements.lock', 'requirements-second-reader.txt', 'README.md', 'HOSTING.md', 'FEATURES.md', 'LICENSE', '.gcloudignore']) {
   if (existsSync(join(repo, name))) cpSync(join(repo, name), join(destination, name))
 }
 

@@ -271,6 +271,18 @@ def run_line_ocr(image: np.ndarray) -> list[TextRegion]:
                        float(result.scores[0]))]
 
 
+def read_lines_both_ways(image: np.ndarray, boxes: list) -> list[tuple[float, float]]:
+    """How sure the recognizer is of each boxed line as it lies, and turned upside down."""
+    from rapidocr.utils.process_img import get_rotate_crop_image
+
+    lines = [get_rotate_crop_image(image, np.array(box, dtype=np.float32)) for box in boxes]
+    lines = [line for line in lines if min(line.shape[:2]) > 1]
+    if not lines:
+        return []
+    scores = _get_ocr("en").recognize_txt(lines + [np.ascontiguousarray(line[::-1, ::-1]) for line in lines]).scores
+    return list(zip(map(float, scores[:len(lines)]), map(float, scores[len(lines):])))
+
+
 def run_band_ocr(image: np.ndarray) -> list[TextRegion]:
     """Detect and recognize Latin text in a thin, already-cropped band.
 

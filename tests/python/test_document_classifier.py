@@ -151,3 +151,52 @@ class TestClassifyDocument:
             _r("ABCPE1234F", y1=60, y2=90),
         ]
         assert classify_document(regions).document_type == "pan"
+
+    def test_passport_back_file_number_is_not_a_driving_licence(self):
+        regions = [
+            _r("Name of Father / Legal Guardian"),
+            _r("Name of Mother", y1=60, y2=90),
+            _r("Address", y1=100, y2=130),
+            _r("File No.", y1=140, y2=170),
+            _r("ZZ1234567890123", y1=180, y2=210),
+        ]
+        cls = classify_document(regions)
+
+        assert cls.document_type == "passport"
+        assert cls.reasons == ["PASSPORT_BACK_LABELS_5"]
+
+    def test_three_passport_back_labels_are_enough(self):
+        regions = [
+            _r("Name of Mother"),
+            _r("Address", y1=60, y2=90),
+            _r("File No.", y1=100, y2=130),
+            _r("ZZ1234567890123", y1=140, y2=170),
+        ]
+        assert classify_document(regions).document_type == "passport"
+
+    def test_form_with_passport_back_labels_is_not_a_passport(self):
+        regions = [
+            _r("CERTIFICATE OF BIRTH"),
+            _r("Name of Father / Legal Guardian", y1=60, y2=90),
+            _r("Name of Mother", y1=100, y2=130),
+            _r("Address", y1=140, y2=170),
+        ]
+        assert classify_document(regions).document_type == "unknown"
+
+    def test_licence_without_a_title_keeps_its_number_format(self):
+        regions = [
+            _r("Name of Father"),
+            _r("Address", y1=60, y2=90),
+            _r("MH1220110012345", y1=100, y2=130),
+        ]
+        assert classify_document(regions).document_type == "driving_licence"
+
+    def test_licence_title_and_number_outweigh_passport_back_labels(self):
+        regions = [
+            _r("DRIVING LICENCE"),
+            _r("Name of Father", y1=60, y2=90),
+            _r("Address", y1=100, y2=130),
+            _r("Place of Issue", y1=140, y2=170),
+            _r("MH1220110012345", y1=180, y2=210),
+        ]
+        assert classify_document(regions).document_type == "driving_licence"

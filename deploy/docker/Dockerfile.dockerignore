@@ -1,5 +1,6 @@
 **
 !requirements.lock
+!requirements-second-reader.txt
 !core/
 core/**
 !core/*.py

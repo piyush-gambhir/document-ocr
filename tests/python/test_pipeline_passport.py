@@ -1,5 +1,7 @@
 """Passport orchestration regressions with real parsing and synthetic OCR regions."""
 
+from dataclasses import replace
+from datetime import date, timedelta
 from unittest.mock import Mock
 
 import numpy as np
@@ -39,6 +41,28 @@ def prepare(monkeypatch):
         return calls
 
     return install
+
+
+@pytest.mark.parametrize('printed, kept', [
+    ('15/04/2002', True), ('15/042002', True), ('15 Apr 2002', True), ('15 MAI/MAY 2002', True), ('2002-04-15', True),
+    ('15 AOÛT 2002', True), ('15 DÉC 2002', True), ('15 FÉV 2002', True), ('12 MAI 2002', True), ('7 JAN 2002', True),
+    ('15 APR /AVR 02', True), ('14 JAN /JAN 99', True), ('05 4/APR 2002', True),     # United Kingdom, Canada, South Korea
+    ('F', False), ('ISSUED 15/04/2002', False), ('15/04', False), ('5/04/2002', False), ('4/2002', False), ('31/04/2002', False), ('15/04/02', False),
+    ('15 APR', False), ('APR 2002', False), ('31 APR 02', False), ('15 APR 12', False),
+    ('12/08/1974', False),     # the day of birth
+    ('15/04/2012', False),     # the day of expiry
+])
+def test_issue_date_is_complete_and_between_birth_and_expiry(prepare, printed, kept):
+    prepare(mrz_regions(), [region('Date of Issue', 300), region(printed, 330), *mrz_regions()])
+    result = pipeline.scan(b'synthetic')
+    assert (result.status, result.fields.issue_date) == ('success', printed if kept else None)
+
+
+@pytest.mark.parametrize('days, kept', [(0, True), (1, False)])
+def test_issue_date_is_not_in_the_future(days, kept):
+    printed = (date.today() + timedelta(days)).strftime('%d/%m/%Y')
+    fields = pipeline._build_fields(None, [region('Date of Issue', 300), region(printed, 330)])
+    assert fields.issue_date == (printed if kept else None)
 
 
 def test_valid_cropped_mrz_still_extracts_fields_above_crop(prepare):
@@ -162,6 +186,25 @@ def test_back_page_skips_passport_recovery(prepare, monkeypatch):
     assert calls == ['full']
 
 
+@pytest.mark.parametrize('file_number', ['ZZ1234567890123', 'ZZ 1234 5678 90123'])
+def test_back_page_with_labels_above_the_crop_is_read_despite_its_file_number(prepare, file_number):
+    back = [region('Name of Father / Legal Guardian', 50), region('RAM KUMAR', 80),
+            region('Name of Mother', 110), region('SITA KUMAR', 140),
+            region('Address', 170), region('12 MG ROAD DELHI', 200),
+            region('PIN:110001,DELHI,INDIA', 230),
+            region('File No.', 260), region(file_number, 290)]
+    prepare([], back)
+    result = pipeline.scan(b'synthetic')
+    assert result.status == 'success'
+    assert result.document_type == 'passport'
+    assert result.page_type == 'passport_non_biodata'
+    assert result.driving_licence_fields is None
+    assert result.back_page_fields.father_name == 'RAM KUMAR'
+    assert result.back_page_fields.mother_name == 'SITA KUMAR'
+    assert result.back_page_fields.pincode == '110001'
+    assert result.back_page_fields.file_number == file_number
+
+
 def test_valid_probe_mrz_skips_recovery_of_the_full_page(prepare, monkeypatch):
     prepare(mrz_regions(), [region('Date of Issue', 40), region('15/04/2002', 75)])
     recover = _no_recovery(monkeypatch)
@@ -234,16 +277,72 @@ def test_blur_gate_yields_to_a_checksum_valid_mrz(monkeypatch):
 @pytest.mark.parametrize('probe', [[], [region('Name of Father', 50), region('Address', 100)],
                                    [region('P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<', 800),
                                     region('L898902C36UTO7408122F1204159ZE184226B<<<<<19', 850)]])
-def test_blur_rejection_stands_without_a_valid_mrz(monkeypatch, probe):
+def test_blur_rejection_stands_without_a_readable_passport(monkeypatch, probe):
     _blurry_until_forced(monkeypatch)
-    monkeypatch.setattr(pipeline, '_extract_targeted_regions', lambda _: probe)
-    full = Mock()
-    monkeypatch.setattr(pipeline, 'run_ocr', full)
-    monkeypatch.setattr(pipeline, 'run_kyc_ocr', full)
+    _page_reads_as(monkeypatch, probe)
     result = pipeline.scan(b'synthetic')
     assert result.status == 'failure'
-    assert result.errors == ['IMAGE_TOO_BLURRY']
-    full.assert_not_called()
+    assert (result.document_type, result.errors) == ('unknown', ['IMAGE_TOO_BLURRY'])
+
+
+def _page_reads_as(monkeypatch, regions):
+    monkeypatch.setattr(pipeline, '_extract_targeted_regions', lambda _: regions)
+    for reader in ('run_ocr', 'run_kyc_ocr'):
+        monkeypatch.setattr(pipeline, reader, lambda _image, **_k: regions)
+    for reader in ('run_line_ocr', 'run_band_ocr'):
+        monkeypatch.setattr(pipeline, reader, lambda _image, **_k: [])
+
+
+BLURRY_BACK = [region('Name of Father', 50), region('RAMESH SHARMA', 85), region('Name of Mother', 150),
+               region('SUNITA SHARMA', 185), region('Address', 250), region('12 MADE UP LANE', 285)]
+
+
+def test_blurry_back_page_with_labels_and_values_is_read(monkeypatch):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, BLURRY_BACK)
+    result = pipeline.scan(b'synthetic')
+    assert (result.status, result.page_type) == ('success', 'passport_non_biodata')
+    assert result.back_page_fields.father_name == 'RAMESH SHARMA'
+    assert 'BLUR_CHECK_OVERRIDDEN_BY_READABLE_PAGE' in result.warnings
+
+
+@pytest.mark.parametrize('regions', [
+    [replace(item, confidence=0.31) if index % 2 else item for index, item in enumerate(BLURRY_BACK)],  # no value is sure
+    [replace(item, confidence=0.31) if index == 2 else item for index, item in enumerate(BLURRY_BACK)],  # one label is unsure
+    BLURRY_BACK[:4],                                                              # two labels only
+    [region('INCOME TAX DEPARTMENT', 50), region('Permanent Account Number', 100), region('ABCPE1234F', 150),
+     region('Name', 200), region('MADE UP PERSON', 235), region('Date of Birth', 300), region('15/08/1985', 335)],
+])
+def test_other_blurry_pages_stay_refused(monkeypatch, regions):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, regions)
+    assert pipeline.scan(b'synthetic').errors == ['IMAGE_TOO_BLURRY']
+
+
+def test_unsure_value_on_a_blurry_back_is_left_empty(monkeypatch):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, [replace(item, confidence=0.31) if index == 3 else item for index, item in enumerate(BLURRY_BACK)])
+    back = pipeline.scan(b'synthetic').back_page_fields
+    assert (back.father_name, back.mother_name, back.address) == ('RAMESH SHARMA', None, '12 MADE UP LANE')
+
+
+def test_blurry_back_is_refused_with_evidence_because_the_preview_is(monkeypatch):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, BLURRY_BACK)
+    assert pipeline.scan(b'synthetic', include_evidence=True).errors == ['IMAGE_TOO_BLURRY']
+
+
+@pytest.mark.parametrize('probe, full_reads', [
+    ([], 0), ([region('TOTAL 12.00', 700)], 0), ([region('Address', 700)], 1),
+    ([replace(region('on its side', y), bbox=[[0, y], [20, y], [20, y + 90], [0, y + 90]]) for y in (500,)], 1)])
+def test_blurry_page_is_read_in_full_only_when_it_promises_a_back(monkeypatch, probe, full_reads):
+    _blurry_until_forced(monkeypatch)
+    _page_reads_as(monkeypatch, probe)
+    read = Mock(return_value=[region('MADE UP STORE', 50), region('TOTAL 12.00', 100), region('THANK YOU', 150)])
+    monkeypatch.setattr(pipeline, 'run_ocr', read)
+    monkeypatch.setattr(pipeline, 'run_kyc_ocr', read)
+    assert pipeline.scan(b'synthetic').errors == ['IMAGE_TOO_BLURRY']
+    assert read.call_count == full_reads
 
 
 def test_other_quality_errors_are_not_overridden(monkeypatch):
@@ -280,5 +379,28 @@ def test_paths_are_preprocessed_from_detected_bytes(monkeypatch, tmp_path, opera
         assert data == b'snapshot'
         return PreprocessResult(np.zeros((8, 8, 3)))
     monkeypatch.setattr(pipeline, 'preprocess', prepare)
-    monkeypatch.setattr(pipeline, '_scan_page', lambda *_: None)
+    monkeypatch.setattr(pipeline, '_scan_page', Mock())
     operation(path)
+
+
+def test_unread_birthplace_is_not_filled_with_the_place_of_issue(prepare):
+    regions = [region('Place of Birth', 300), region('Place of Issue', 335), region('MUMBAI', 365),
+               region('Date of Issue', 400), region('15/04/2002', 430), *mrz_regions()]
+    prepare(mrz_regions(), regions)
+    fields = pipeline.scan(b'synthetic').fields
+    assert (fields.place_of_birth, fields.issue_date) == (None, '15/04/2002')
+
+
+@pytest.mark.parametrize('second_line', ['Date de délivrance', 'Date de delivrance'])
+def test_label_printed_in_two_languages_keeps_its_value(prepare, second_line):
+    prepare(mrz_regions(), [region('Date of issue', 300), region(second_line, 335), region('15.04.2002', 365),
+                            region('Place of birth', 400), region('Lieu de naissance', 435), region('MALMO', 465),
+                            *mrz_regions()])
+    fields = pipeline.scan(b'synthetic').fields
+    assert (fields.issue_date, fields.place_of_birth) == ('15.04.2002', 'MALMO')
+
+
+@pytest.mark.parametrize('options', [{}, {'include_evidence': True}])
+def test_page_text_does_not_leave_the_scan(prepare, options):
+    prepare(mrz_regions(), mrz_regions())
+    assert pipeline.scan(b'synthetic', **options).page_regions is None

@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field, fields as dataclass_fields
+from datetime import date
 from pathlib import Path
+
+import numpy as np
 
 from .aadhaar_extractor import AadhaarFields, extract_aadhaar
 from .back_page_extractor import BackPageFields, extract_back_page
-from .document_classifier import classify_document
+from .document_classifier import _MIN_PASSPORT_BACK_LABELS, classify_document
 from .driving_licence_extractor import DrivingLicenceFields, extract_driving_licence
 from .kyc_ocr import run_kyc_ocr
 from .kyc_validation import (
@@ -25,22 +28,29 @@ from .mrz_recovery import has_mrz_anchor, recover_passport_mrz
 from .form_recovery import recover_form_fields
 from .card_recovery import recover_card_fields
 from .travel_recovery import recover_travel_mrz
-from .recovery_budget import recovery_deadline
+from .recovery_budget import recovery_allowed, recovery_deadline
 from .ead_recovery import recover_ead_fields
+from . import second_reader
 from .npr_extractor import NprLetterFields, extract_npr_letter
 from .nrega_extractor import NregaFields, extract_nrega
 from .ocr_engine import TextRegion, run_band_ocr, run_line_ocr, run_ocr, shared_page_reads
-from .page_classifier import classify_passport_page
+from .page_classifier import classify_passport_page, count_back_labels
 from .pan_extractor import PanFields, extract_pan
-from .preprocessor import ImageQualityError, PreprocessResult, enhance_contrast, preprocess
+from .passport_names import printed_names
+from .preprocessor import ImageQualityError, PreprocessResult, _load_image, enhance_contrast, preprocess
 from .document_registry import validate_document_hint
 from .barcodes import decode_barcodes
 from .document_input import input_bytes, pdf_pages
 from .evidence import camel as _snake_to_camel, document_fields as collect_fields, field_evidence as collect_evidence
-from .validator import validate, find_visual_field, find_visual_value_near
+from .turned_page import is_sideways, quarter_turns, turn_boxes_upright
+from .validator import full_date, validate, find_visual_field, find_visual_value_near, has_own_label, names_field
 from .voter_id_extractor import VoterIdFields, extract_voter_id
 
 TARGETED_CROP_TOP_RATIO = 0.45
+SECOND_READER_CONFIRMED = "SECOND_READER_CONFIRMED"
+READABLE_DESPITE_BLUR = "BLUR_CHECK_OVERRIDDEN_BY_READABLE_PAGE"
+# A value read from a blurry page needs at least this confidence, as a whole scan does.
+MIN_BLURRY_TEXT_CONFIDENCE = 0.7
 
 
 @dataclass
@@ -89,6 +99,8 @@ class DocumentScanResult:
     field_evidence: dict | None = None
     checks: dict | None = None
     image_size: list[int] | None = None
+    # Text of the whole page, for later steps of the same scan. Removed before the result is returned.
+    page_regions: list[TextRegion] | None = field(default=None, repr=False, compare=False)
 
     def to_dict(self) -> dict:
         result = {
@@ -146,12 +158,27 @@ def scan(
             page = pdf_pages(data, first_only=True)[0]
             warnings = ["PDF_ADDITIONAL_PAGES_IGNORED"] if page.total > 1 else []
             prep = PreprocessResult(page.image, warnings)
-            return _scan_page(prep, start, document_type, country, include_evidence, native=page.regions)
-        prep = _prepare_image(data)
+            return _without_page_text(
+                _scan_page(prep, start, document_type, country, include_evidence, native=page.regions))
+        try:
+            prep = preprocess(data)
+        except ImageQualityError as exc:
+            prep = _prepare_blurry(data, exc)
+            prep.load_original = lambda: _load_image(data)
+            if not _admit_valid_code_line(prep):
+                if include_evidence:    # its coordinates belong to preview_image(), which refuses this page
+                    raise
+                return _without_page_text(_scan_blurry(prep, exc, start, document_type, country))
     except ImageQualityError as exc:
         return DocumentScanResult("failure", "unknown", "unknown", 0.0,
                                   errors=[str(exc)], processing_ms=_elapsed_ms(start))
-    return _scan_page(prep, start, document_type, country, include_evidence)
+    prep.load_original = lambda: _load_image(data)
+    return _without_page_text(_scan_page(prep, start, document_type, country, include_evidence))
+
+
+def _without_page_text(result: DocumentScanResult) -> DocumentScanResult:
+    result.page_regions = None
+    return result
 
 
 def _prepare_image(image_input) -> PreprocessResult:
@@ -159,33 +186,86 @@ def _prepare_image(image_input) -> PreprocessResult:
     try:
         return preprocess(image_input)
     except ImageQualityError as exc:
-        prep = _readable_despite_blur(image_input, exc)
-        if prep is None:
+        prep = _prepare_blurry(image_input, exc)
+        if not _admit_valid_code_line(prep):
             raise
         return prep
 
 
-def _readable_despite_blur(image_input, exc: ImageQualityError) -> PreprocessResult | None:
-    """Overrule the blur gate only for a passport whose MRZ reads with valid check digits.
+def _prepare_blurry(image_input, exc: ImageQualityError) -> PreprocessResult:
+    """Prepare an image that only the blur gate refused; raise ``exc`` for any other problem.
 
     The gate scores sharpness over the whole frame, so a sharp passport that
-    fills part of a large photo can fall below it. Check digits cannot validate
-    on a genuinely unreadable image, so they decide; everything else keeps the
-    rejection, including back pages, which carry no MRZ.
+    fills part of a large photo can fall below it.
     """
     if str(exc) != "IMAGE_TOO_BLURRY":
-        return None
+        raise exc
     try:
         prep = preprocess(image_input, blur_threshold=0)
     except ImageQualityError:
-        return None
-    probe = _extract_targeted_regions(prep.image)
-    mrz = parse_mrz(probe)
-    if not (mrz and mrz.overall_checksum_valid):
-        return None
-    prep.warnings.append("BLUR_CHECK_OVERRIDDEN_BY_VALID_MRZ")
-    prep.targeted_regions = probe
+        raise exc from None
+    prep.targeted_regions = _extract_targeted_regions(prep.image)
     return prep
+
+
+def _admit_valid_code_line(prep: PreprocessResult) -> bool:
+    """Check digits cannot validate on an unreadable image, so they overrule the gate."""
+    mrz = parse_mrz(prep.targeted_regions)
+    if not (mrz and mrz.overall_checksum_valid):
+        return False
+    prep.warnings.append("BLUR_CHECK_OVERRIDDEN_BY_VALID_MRZ")
+    return True
+
+
+def _scan_blurry(prep, exc, start, document_type, country) -> DocumentScanResult:
+    """Read the whole page once before refusing it as too blurry.
+
+    That doubles the time of a refusal, so the part read so far has to promise a passport:
+    a label of a back page, which a page on its side does not show whole, or a code line.
+    """
+    probe = prep.targeted_regions
+    if not (count_back_labels(probe) or is_sideways(probe, at_least=1) or _second_reader_finds_a_front(prep)):
+        raise exc
+    prep.warnings.append(READABLE_DESPITE_BLUR)
+    result = _scan_page(prep, start, document_type, country, False)
+    if result.status == "success" and (_is_readable_back(result) or _is_confirmed_front(result)):
+        return result
+    raise exc
+
+
+def _second_reader_finds_a_front(prep) -> bool:
+    reading = second_reader.read_code_line(prep.load_original()) if second_reader.enabled() else None
+    return bool(reading and reading[0])
+
+
+def _is_confirmed_front(result: DocumentScanResult) -> bool:
+    """A front page backed by the second reader, with its names printed on the page as well."""
+    if SECOND_READER_CONFIRMED not in result.warnings:
+        return False
+    printed = printed_names(_clear_text(result.page_regions or []))
+    return all(name in printed for name in (result.fields.surname, result.fields.given_names) if name)
+
+
+def _clear_text(regions: list[TextRegion]) -> list[TextRegion]:
+    return [region for region in regions if region.confidence >= MIN_BLURRY_TEXT_CONFIDENCE]
+
+
+def _is_readable_back(result: DocumentScanResult) -> bool:
+    return (result.page_type == "passport_non_biodata"
+            and count_back_labels(_clear_text(result.page_regions or [])) >= _MIN_PASSPORT_BACK_LABELS)
+
+
+def _extract_blurry_back(regions: list[TextRegion]) -> BackPageFields:
+    """Only the values that stay the same without the uncertain text; the others are left empty."""
+    values, certain = extract_back_page(regions), extract_back_page(_clear_text(regions))
+    _drop_uncertain(values, certain, [item.name for item in dataclass_fields(values)])
+    return values
+
+
+def _drop_uncertain(values, certain, names) -> None:
+    for name in names:
+        if getattr(values, name) != getattr(certain, name):
+            setattr(values, name, None)
 
 
 def preview_image(image_input: str | bytes | Path):
@@ -267,6 +347,15 @@ def _scan_page_bounded(prep, start, document_type, country, include_evidence, *,
     else:
         with shared_page_reads(prep.image):
             result = _scan_prepared(prep, start)
+    # Coordinates in the evidence belong to the page as sent, so it is not turned then.
+    turned = None
+    if not include_evidence and _nothing_recognised(result):
+        turned = _scan_turned(prep, start, result)
+    checked = turned or result
+    if second_reader.enabled() and (checked.page_type == "passport_biodata" or checked.document_type == "unknown"):
+        _check_with_second_reader(checked, prep)
+    if turned and (turned.page_type == "passport_non_biodata" or SECOND_READER_CONFIRMED in turned.warnings):
+        result = turned
     if result.issuing_country is None:
         if result.document_type in _NON_PASSPORT_EXTRACTORS:
             result.issuing_country = "IN"
@@ -300,6 +389,82 @@ def _scan_page_bounded(prep, start, document_type, country, include_evidence, *,
             result.field_evidence = None
     result.processing_ms = _elapsed_ms(start)
     return result
+
+
+def _check_with_second_reader(result: DocumentScanResult, prep) -> None:
+    """Confirm, complete or hold a passport front with a second reading of its code line."""
+    if not result.page_regions or (result.status != "success" and not recovery_allowed()):
+        return
+    try:
+        image = prep.load_original() if prep.load_original else prep.image
+    except ImageQualityError:
+        return
+    reading = second_reader.read_code_line(image)
+    if reading is None:
+        return
+    mrz, confidence = reading
+    first = second_reader.parse_lines(result.mrz_raw) if result.mrz_valid and result.mrz_raw else None
+    if mrz is None:
+        if first and not second_reader.names_are_printed(first, result.page_regions):
+            _hold(result, "NAME_NOT_CONFIRMED")
+        return
+    if not second_reader.is_supported(first, mrz, result.page_regions):
+        if first:
+            _hold(result, "SECOND_READER_DISAGREES")
+        return
+    result.fields = _build_fields(mrz, result.page_regions)
+    if READABLE_DESPITE_BLUR in result.warnings:
+        certain = _build_fields(mrz, _clear_text(result.page_regions))
+        _drop_uncertain(result.fields, certain, ("issue_date", "place_of_birth"))
+    # A passport without a surname has given names only.
+    result.fields.surname = result.fields.surname or None
+    result.fields.full_name = result.fields.full_name or result.fields.given_names
+    result.status, result.document_type, result.page_type = "success", "passport", "passport_biodata"
+    result.mrz_raw, result.mrz_valid = mrz.raw_lines, True
+    result.errors, result.unsupported_reason, result.low_confidence = [], None, False
+    result.confidence = max(result.confidence, round(confidence, 3))
+    found = validate(mrz, result.page_regions).warnings
+    result.warnings = [warning for warning in result.warnings if warning != "MRZ_NOT_DETECTED"]
+    result.warnings += [warning for warning in found if warning not in result.warnings]
+    result.warnings.append(SECOND_READER_CONFIRMED)
+
+
+def _hold(result: DocumentScanResult, error: str) -> None:
+    """A person has to look. Callers may use low confidence values, so these are not offered as such."""
+    result.status, result.low_confidence = "failure", False
+    result.errors.append(error)
+
+
+def _nothing_recognised(result) -> bool:
+    """Text was found, but no code line and no passport label.
+
+    A page that also failed the blur gate has been read twice by then, so it is left alone.
+    """
+    regions = result.page_regions
+    if READABLE_DESPITE_BLUR in result.warnings:
+        return False
+    return bool(result.document_type == "unknown" and regions and not has_mrz_anchor(regions)
+                and classify_passport_page(regions).reasons == ["NO_PASSPORT_HINTS"])
+
+
+def _scan_turned(prep, start, upright) -> DocumentScanResult | None:
+    """Scan the page turned upright, if it lies on its side or upside down and then shows a passport.
+
+    A front only counts when the second reader confirms it.
+    """
+    wanted = {"passport_non_biodata"} | ({"passport_biodata"} if second_reader.enabled() else set())
+    turns = quarter_turns(prep.image, upright.page_regions) if recovery_allowed() else 0
+    if not turns:
+        return None
+    image = np.ascontiguousarray(np.rot90(prep.image, turns))
+    original = prep.unenhanced_image
+    with shared_page_reads(image):
+        if classify_passport_page(run_kyc_ocr(image)).page_type not in wanted:
+            return None
+        result = _scan_prepared(PreprocessResult(
+            image, [*prep.warnings, f"PAGE_TURNED_{turns * 90}"],
+            None if original is None else np.ascontiguousarray(np.rot90(original, turns))), start)
+    return result if result.page_type in wanted else None
 
 
 def _scan_prepared(prep, start):
@@ -371,8 +536,11 @@ def _scan_passport(prep, classification, regions, start, *, full_page_regions=No
     structured = _structured(full_page_regions, prep, start)
     if structured is not None:
         return structured
+    if is_sideways(full_page_regions):
+        full_page_regions = turn_boxes_upright(full_page_regions)
     if classification.page_type == "passport_non_biodata":
-        back_fields = extract_back_page(full_page_regions)
+        blurry = READABLE_DESPITE_BLUR in prep.warnings
+        back_fields = (_extract_blurry_back if blurry else extract_back_page)(full_page_regions)
         has_fields = any(
             getattr(back_fields, item.name)
             for item in dataclass_fields(back_fields)
@@ -386,6 +554,7 @@ def _scan_passport(prep, classification, regions, start, *, full_page_regions=No
             errors=[] if has_fields else ["NO_BACK_PAGE_FIELDS_DETECTED"],
             probe_text=classification.probe_text,
             warnings=prep.warnings + classification.reasons,
+            page_regions=full_page_regions,
         )
 
     mrz = parse_mrz(regions)
@@ -436,6 +605,7 @@ def _scan_passport(prep, classification, regions, start, *, full_page_regions=No
         probe_text=classification.probe_text,
         errors=all_errors if success or all_errors else ["LOW_CONFIDENCE_EXTRACTION"],
         warnings=all_warnings,
+        page_regions=regions,
     )
 
 
@@ -524,6 +694,7 @@ def _scan_non_passport(
             unsupported_reason="UNSUPPORTED_DOCUMENT",
             probe_text=[],
             warnings=prep.warnings + doc_cls.reasons,
+            page_regions=full_regions,
         )
 
     attr, extractor_fn = extractor_entry
@@ -654,8 +825,12 @@ def _build_fields(
 
     fields.issue_date = _extract_visual_field(
         regions,
-        ["DATE OF ISSUE", "ISSUE DATE", "ISSUED", "DÉLIVRANCE"],
+        ["DATE OF ISSUE", "ISSUE DATE", "ISSUED", "DÉLIVRANCE", "DELIVRANCE"],
     )
+    issued = full_date(fields.issue_date or "")
+    if (issued is None or issued > date.today()
+            or not (fields.date_of_birth or "") < issued.isoformat() < (fields.expiry_date or "9999")):
+        fields.issue_date = None
     fields.place_of_birth = _extract_visual_field(
         regions,
         ["PLACE OF BIRTH", "BIRTHPLACE", "LIEU DE NAISSANCE"],
@@ -670,7 +845,9 @@ def _extract_visual_field(
     label_region = find_visual_field(regions, labels)
     if label_region is None:
         return None
-    value_region = find_visual_value_near(regions, label_region)
-    if value_region is None:
+    # The same label in a second language, on a line of its own, is no value.
+    others = [region for region in regions if region is label_region or not names_field(region.text, labels)]
+    value_region = find_visual_value_near(others, label_region)
+    if value_region is None or has_own_label(regions, label_region, value_region, labels):
         return None
     return value_region.text.strip()

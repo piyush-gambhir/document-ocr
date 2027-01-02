@@ -64,6 +64,7 @@ def test_multi_language_scan_reads_each_language_once(calls, monkeypatch):
     monkeypatch.setenv('DOCUMENT_OCR_KYC_LANGS', 'en,devanagari')
     monkeypatch.setattr(pipeline, 'preprocess', lambda _: PreprocessResult(page()))
     monkeypatch.setattr(pipeline, '_extract_targeted_regions', lambda _: [])
+    monkeypatch.setattr(pipeline, 'quarter_turns', lambda *_: 0)
     pipeline.scan(b'synthetic')
     assert calls == [('detect', 'en'), ('recognize', 'en'), ('recognize', 'devanagari')]
 
@@ -103,6 +104,7 @@ def test_only_the_same_array_is_reused(calls):
 @pytest.mark.parametrize('fails', [False, True])
 def test_page_and_text_are_released_when_the_scan_ends(calls, monkeypatch, fails):
     monkeypatch.setenv('DOCUMENT_OCR_KYC_LANGS', 'en,devanagari')
+    monkeypatch.setattr(pipeline, 'quarter_turns', lambda *_: 0)
     opened = []
 
     class Tracked(ocr_engine._PageReads):

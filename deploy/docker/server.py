@@ -78,7 +78,7 @@ async def _lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Document OCR", version="3.1.2", lifespan=_lifespan)
+app = FastAPI(title="Document OCR", version="3.2.0", lifespan=_lifespan)
 
 
 def _can_answer_mid_upload(request):

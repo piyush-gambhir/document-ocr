@@ -6,6 +6,7 @@ a final confidence score.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
@@ -32,6 +33,7 @@ _LABEL_HINTS = [
     "EXPIRATION",
     "VALID",
     "COUNTRY",
+    "HEIGHT",
     "CODE",
     "FATHER",
     "MOTHER",
@@ -143,13 +145,19 @@ def find_label_row_left_edge(
     return leftmost
 
 
+def _left_edge(region: TextRegion) -> tuple[int, int]:
+    """Top and bottom of the left end. On a tilted page the far end of a long label lies much lower or higher."""
+    ys = [y for _, y in sorted((point[0], point[1]) for point in region.bbox)[:2]]
+    return min(ys), max(ys)
+
+
 def find_visual_value_near(
     regions: list[TextRegion],
     label_region: TextRegion,
     max_y_distance: int = 80,
 ) -> TextRegion | None:
     """Find the OCR region immediately below a label region."""
-    label_bottom = max(p[1] for p in label_region.bbox)
+    label_bottom = _left_edge(label_region)[1]
     label_left = find_label_row_left_edge(regions, label_region)
     min_vertical_overlap = 10
 
@@ -157,7 +165,7 @@ def find_visual_value_near(
     for region in regions:
         if region is label_region or _looks_like_field_label(region.text):
             continue
-        top = min(p[1] for p in region.bbox)
+        top = _left_edge(region)[0]
         left = min(p[0] for p in region.bbox)
         vertical_gap = top - label_bottom
         if -min_vertical_overlap <= vertical_gap < max_y_distance:
@@ -169,6 +177,26 @@ def find_visual_value_near(
         candidates.sort(key=lambda x: x[0])
         return candidates[0][1]
     return None
+
+
+def names_field(text: str, labels: list[str]) -> bool:
+    """``text`` contains one of ``labels``."""
+    padded = f" {_normalise_label_text(text)} "
+    return any(f" {_normalise_label_text(label)} " in padded for label in labels)
+
+
+def has_own_label(
+    regions: list[TextRegion], label: TextRegion, value: TextRegion, same_field: list[str],
+) -> bool:
+    """Another label lies between ``label`` and ``value``, so the field of ``label`` is empty.
+
+    ``same_field`` names the texts that only continue ``label``, such as its translation on a second line.
+    """
+    left = min(p[0] for p in value.bbox)
+    return any(region is not label and region is not value and _looks_like_field_label(region.text)
+               and not names_field(region.text, same_field)
+               and _left_edge(label)[1] - 10 <= _left_edge(region)[0] < _left_edge(value)[0]
+               and abs(min(p[0] for p in region.bbox) - left) < 200 for region in regions)
 
 
 def find_visual_value_right(
@@ -243,6 +271,37 @@ def _parse_date_flexible(text: str) -> date | None:
     for fmt in formats:
         try:
             return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+# Months as French, Spanish, Portuguese and German passports print them, where English differs.
+_MONTHS = {"FEV": "FEB", "AVR": "APR", "MAI": "MAY", "AOU": "AUG", "ENE": "JAN", "ABR": "APR",
+           "AGO": "AUG", "DIC": "DEC", "OKT": "OCT", "DEZ": "DEC"}
+
+
+def full_date(text: str) -> date | None:
+    """A printed date with day, month and year. None when a part is missing: 3/2024, 1/07/2025, 15/04/20.
+
+    In numbers alone a cut-off 2021 looks like the year 20, so they need every digit. A month in
+    letters shows which part is which: 13 APR /AVR 20 (United Kingdom) and 7 JAN 2019 are complete.
+    """
+    text = "".join(c for c in unicodedata.normalize("NFKD", text.upper()) if not unicodedata.combining(c))
+    if year_first := re.fullmatch(r"\W*(\d{4})\W+(\d\d)\W+(\d\d)\W*", text):
+        text = " ".join(reversed(year_first.groups()))
+    parts = (re.fullmatch(r"\W*(\d\d)\W*(\d\d)\W*(\d{4})\W*", text)
+             # The month can stand there as a number as well: 05 4/APR 2012.
+             or re.fullmatch(r"\W*(\d\d?)(?:\W+\d\d?)?\W*([A-Z]{3,}(?:\W+[A-Z]{3,})?)\W*(\d{4}|\d\d)\W*", text))
+    if parts is None:
+        return None
+    year = int(parts[3])
+    if len(parts[3]) == 2:
+        year += 2000 if 2000 + year <= date.today().year else 1900
+    for month in re.findall(r"\d+|[A-Z]+", parts[2]):    # JUN/JUIN: one of them is English
+        month = _MONTHS.get(month[:3], month[:3])
+        try:
+            return datetime.strptime(f"{parts[1]} {month} {year}", "%d %m %Y" if month.isdigit() else "%d %b %Y").date()
         except ValueError:
             continue
     return None
@@ -346,6 +405,11 @@ def validate(
             errors.append(reason)
         if not is_known_mrz_country(mrz.nationality.value):
             errors.append("UNKNOWN_NATIONALITY")
+
+        # Some letters and digits give the same check digit (A/0, G/6, S/8), so a misread
+        # one passes it. Indian numbers are K1234567, or KA123456 on e-passports.
+        if code == "IND" and not re.fullmatch(r"[A-Z](?:[0-9]{7}|[A-Z][0-9]{6})", mrz.passport_number.value or ""):
+            errors.append("IMPLAUSIBLE_PASSPORT_NUMBER")
 
 
 
