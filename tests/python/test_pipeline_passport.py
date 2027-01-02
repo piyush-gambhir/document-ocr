@@ -332,14 +332,17 @@ def test_blurry_back_is_refused_with_evidence_because_the_preview_is(monkeypatch
     assert pipeline.scan(b'synthetic', include_evidence=True).errors == ['IMAGE_TOO_BLURRY']
 
 
-def test_unreadable_blurry_page_is_read_once_in_full(monkeypatch):
+@pytest.mark.parametrize('probe, full_reads', [
+    ([], 0), ([region('TOTAL 12.00', 700)], 0), ([region('Address', 700)], 1),
+    ([replace(region('on its side', y), bbox=[[0, y], [20, y], [20, y + 90], [0, y + 90]]) for y in (500,)], 1)])
+def test_blurry_page_is_read_in_full_only_when_it_promises_a_back(monkeypatch, probe, full_reads):
     _blurry_until_forced(monkeypatch)
-    _page_reads_as(monkeypatch, [])
+    _page_reads_as(monkeypatch, probe)
     read = Mock(return_value=[region('MADE UP STORE', 50), region('TOTAL 12.00', 100), region('THANK YOU', 150)])
     monkeypatch.setattr(pipeline, 'run_ocr', read)
     monkeypatch.setattr(pipeline, 'run_kyc_ocr', read)
     assert pipeline.scan(b'synthetic').errors == ['IMAGE_TOO_BLURRY']
-    assert read.call_count == 1
+    assert read.call_count == full_reads
 
 
 def test_other_quality_errors_are_not_overridden(monkeypatch):

@@ -33,6 +33,7 @@ _LABEL_HINTS = [
     "EXPIRATION",
     "VALID",
     "COUNTRY",
+    "HEIGHT",
     "CODE",
     "FATHER",
     "MOTHER",

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 import core.pipeline as pipeline
-from core import second_reader
+from core import second_reader, turned_page
 from core.document_bundle import scan_document
 from core.preprocessor import PreprocessResult
 from core.turned_page import is_sideways, quarter_turns, turn_boxes_upright
@@ -44,6 +44,8 @@ def scan(monkeypatch):
         monkeypatch.setattr(pipeline, 'run_ocr', read)
         for reader in ('run_line_ocr', 'run_band_ocr'):
             monkeypatch.setattr(pipeline, reader, lambda *_a, **_k: [])
+        flipped = bool({2, 3} & set(readings))    # the lines are easier to read upside down
+        monkeypatch.setattr(turned_page, 'read_lines_both_ways', lambda *_: [(0.5, 0.9) if flipped else (0.9, 0.5)])
         return pipeline.scan(b'synthetic', **options), read
     return run
 
@@ -70,6 +72,21 @@ def test_unreadable_page_is_turned_until_a_back_shows(scan, turns, first):
     result, _ = scan({0: first, turns: BACK})
     assert (result.status, result.back_page_fields.father_name) == ('success', 'RAMESH SHARMA')
     assert f'PAGE_TURNED_{turns * 90}' in result.warnings
+
+
+@pytest.mark.parametrize('regions, scores, turns', [
+    (UNREADABLE, [(0.9, 0.4), (0.8, 0.3)], 0), (UNREADABLE, [(0.6, 1.0), (0.7, 0.6)], 2), (UNREADABLE, [], 0),
+    (on_its_side(UNREADABLE), [(0.9, 0.4)], 1), (on_its_side(UNREADABLE), [(0.4, 0.9)], 3)])
+def test_a_few_lines_read_both_ways_tell_the_turn(monkeypatch, regions, scores, turns):
+    read = Mock(return_value=scores)
+    monkeypatch.setattr(turned_page, 'read_lines_both_ways', read)
+    assert quarter_turns('the image', regions * 2) == turns
+    assert len(read.call_args.args[1]) == turned_page.LINES_TO_TRY
+
+
+def test_upright_page_is_not_read_again(scan):
+    _, read = scan({0: UNREADABLE})
+    assert {int(call.args[0][0, 0, 0]) for call in read.call_args_list} == {1}
 
 
 def test_a_wrong_hint_is_reported_once_on_a_turned_page(scan):

@@ -218,12 +218,24 @@ def _admit_valid_code_line(prep: PreprocessResult) -> bool:
 
 
 def _scan_blurry(prep, exc, start, document_type, country) -> DocumentScanResult:
-    """Read the whole page once before refusing it as too blurry."""
+    """Read the whole page once before refusing it as too blurry.
+
+    That doubles the time of a refusal, so the part read so far has to promise a passport:
+    a label of a back page, which a page on its side does not show whole, or a code line.
+    """
+    probe = prep.targeted_regions
+    if not (count_back_labels(probe) or is_sideways(probe, at_least=1) or _second_reader_finds_a_front(prep)):
+        raise exc
     prep.warnings.append(READABLE_DESPITE_BLUR)
     result = _scan_page(prep, start, document_type, country, False)
     if result.status == "success" and (_is_readable_back(result) or _is_confirmed_front(result)):
         return result
     raise exc
+
+
+def _second_reader_finds_a_front(prep) -> bool:
+    reading = second_reader.read_code_line(prep.load_original()) if second_reader.enabled() else None
+    return bool(reading and reading[0])
 
 
 def _is_confirmed_front(result: DocumentScanResult) -> bool:
@@ -432,25 +444,23 @@ def _nothing_recognised(result) -> bool:
 
 
 def _scan_turned(prep, start, upright) -> DocumentScanResult | None:
-    """Scan the page turned by 90, 270 or 180 degrees, if that shows a passport.
+    """Scan the page turned upright, if it lies on its side or upside down and then shows a passport.
 
     A front only counts when the second reader confirms it.
     """
     wanted = {"passport_non_biodata"} | ({"passport_biodata"} if second_reader.enabled() else set())
-    for turns in quarter_turns(upright.page_regions):
-        if not recovery_allowed():
+    turns = quarter_turns(prep.image, upright.page_regions) if recovery_allowed() else 0
+    if not turns:
+        return None
+    image = np.ascontiguousarray(np.rot90(prep.image, turns))
+    original = prep.unenhanced_image
+    with shared_page_reads(image):
+        if classify_passport_page(run_kyc_ocr(image)).page_type not in wanted:
             return None
-        image = np.ascontiguousarray(np.rot90(prep.image, turns))
-        original = prep.unenhanced_image
-        with shared_page_reads(image):
-            if classify_passport_page(run_kyc_ocr(image)).page_type not in wanted:
-                continue
-            result = _scan_prepared(PreprocessResult(
-                image, [*prep.warnings, f"PAGE_TURNED_{turns * 90}"],
-                None if original is None else np.ascontiguousarray(np.rot90(original, turns))), start)
-        if result.page_type in wanted:
-            return result
-    return None
+        result = _scan_prepared(PreprocessResult(
+            image, [*prep.warnings, f"PAGE_TURNED_{turns * 90}"],
+            None if original is None else np.ascontiguousarray(np.rot90(original, turns))), start)
+    return result if result.page_type in wanted else None
 
 
 def _scan_prepared(prep, start):

@@ -3,7 +3,11 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .ocr_engine import TextRegion
+import numpy as np
+
+from .ocr_engine import TextRegion, read_lines_both_ways
+
+LINES_TO_TRY = 4
 
 
 def _box(region: TextRegion) -> tuple[int, int, int, int]:
@@ -11,11 +15,11 @@ def _box(region: TextRegion) -> tuple[int, int, int, int]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def is_sideways(regions: list[TextRegion]) -> bool:
+def is_sideways(regions: list[TextRegion], at_least: int = 3) -> bool:
     """True when most words and lines run up or down the page."""
     boxes = [_box(region) for region in regions if len(region.text.strip()) >= 4]
     tall = sum(bottom - top > right - left for left, top, right, bottom in boxes)
-    return len(boxes) >= 3 and tall > len(boxes) / 2
+    return len(boxes) >= at_least and tall > len(boxes) / 2
 
 
 def turn_boxes_upright(regions: list[TextRegion]) -> list[TextRegion]:
@@ -37,8 +41,18 @@ def turn_boxes_upright(regions: list[TextRegion]) -> list[TextRegion]:
     return turned
 
 
-def quarter_turns(regions: list[TextRegion]) -> tuple[int, ...]:
-    """Counterclockwise quarter turns worth trying on a page that could not be read."""
-    if not regions:
-        return ()
-    return (1, 3) if is_sideways(regions) else (2,)
+def quarter_turns(image: np.ndarray, regions: list[TextRegion]) -> int:
+    """Counterclockwise quarter turns that put a page upright which could not be read, 0 if it is.
+
+    Reading the page again costs as much as the first time, so a few of its longest lines decide.
+    """
+    def length(region: TextRegion) -> int:
+        left, top, right, bottom = _box(region)
+        return max(right - left, bottom - top)
+
+    longest = sorted(regions, key=length, reverse=True)[:LINES_TO_TRY]
+    scores = read_lines_both_ways(image, [region.bbox for region in longest])
+    upside_down = sum(turned - as_it_lies for as_it_lies, turned in scores) > 0
+    if is_sideways(regions):
+        return 3 if upside_down else 1    # The recogniser turns tall boxes counterclockwise before it reads them.
+    return 2 if upside_down else 0
